@@ -25,6 +25,8 @@ import {
   TrendingUp,
   UserPlus,
   Users,
+  Volume2,
+  VolumeX,
   Zap,
 } from "lucide-react";
 
@@ -90,6 +92,95 @@ function GlowIcon({ icon: Icon }: { icon: typeof TrendingUp }) {
   return (
     <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/[0.06] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_8px_24px_rgba(0,0,0,0.35)]">
       <Icon className="h-4 w-4 text-purple-200" />
+    </div>
+  );
+}
+
+function ViewportAudioVideo({
+  src,
+  poster,
+}: {
+  src: string;
+  poster?: string;
+}) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [userMuted, setUserMuted] = useState(false);
+  const [needsInteraction, setNeedsInteraction] = useState(false);
+  const [inFullView, setInFullView] = useState(false);
+
+  useEffect(() => {
+    const el = videoRef.current;
+    if (!el) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        const fullyVisible = entry.isIntersecting && entry.intersectionRatio >= 0.9;
+        setInFullView(fullyVisible);
+        if (fullyVisible) {
+          el.muted = userMuted;
+          el.play().catch(() => {
+            // Browser blocked unmuted autoplay before gesture; play muted and prompt tap
+            el.muted = true;
+            setNeedsInteraction(true);
+            el.play().catch(() => {});
+          });
+        } else {
+          el.pause();
+          el.muted = true;
+        }
+      },
+      { threshold: [0, 0.5, 0.9, 1.0] }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [userMuted]);
+
+  const toggleSound = () => {
+    const el = videoRef.current;
+    if (!el) return;
+    if (needsInteraction || userMuted) {
+      setUserMuted(false);
+      setNeedsInteraction(false);
+      el.muted = false;
+      el.play().catch(() => {});
+    } else {
+      setUserMuted(true);
+      el.muted = true;
+    }
+  };
+
+  return (
+    <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-black shadow-2xl">
+      <video
+        ref={videoRef}
+        src={src}
+        poster={poster}
+        loop
+        playsInline
+        preload="metadata"
+        onClick={toggleSound}
+        className="aspect-[16/10] w-full cursor-pointer object-cover"
+      />
+      <button
+        type="button"
+        onClick={toggleSound}
+        aria-label={userMuted || needsInteraction ? "Enable sound" : "Mute sound"}
+        className="absolute bottom-3 right-3 z-20 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/65 px-3 py-1.5 text-[11px] font-medium text-white backdrop-blur-md transition-colors hover:bg-black/85"
+      >
+        {userMuted || needsInteraction ? (
+          <>
+            <VolumeX className="h-3.5 w-3.5 text-white/80" />
+            <span>{needsInteraction ? "Tap for sound" : "Muted"}</span>
+          </>
+        ) : (
+          <>
+            <Volume2 className="h-3.5 w-3.5 text-emerald-400" />
+            <span>{inFullView ? "Sound on" : "Paused"}</span>
+          </>
+        )}
+      </button>
     </div>
   );
 }
@@ -398,50 +489,11 @@ export function LandingShowcaseSections() {
           <div className="mt-20 grid items-center gap-12 lg:grid-cols-12">
             <div className="lg:col-span-6">
               <TiltCard>
-                <div className="relative mx-auto max-w-md rounded-3xl border border-white/15 bg-white/[0.04] p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_30px_80px_rgba(0,0,0,0.5)] backdrop-blur-xl">
-                  {/* Top Floating Glass Chip */}
-                  <div className="relative z-20 ml-auto mb-[-16px] mr-1 w-48 rounded-xl border border-white/20 bg-[#1B1721]/90 p-3 text-xs shadow-xl backdrop-blur-xl">
-                    <div className="font-semibold text-white">Sign up for more classes!</div>
-                    <div className="mt-2 rounded bg-[#D9E855] py-1 text-center text-[10px] font-bold text-[#191919]">
-                      Get membership
-                    </div>
-                  </div>
-
-                  {/* Main Growth Card */}
-                  <div className="relative flex overflow-hidden rounded-2xl border border-white/15 bg-[#63562B] shadow-2xl">
-                    <div className="flex flex-1 flex-col justify-center p-5">
-                      <span className="text-[10px] font-semibold uppercase tracking-wider text-white/75">
-                        FitCo
-                      </span>
-                      <p className="mt-2 text-sm font-medium leading-snug text-white">
-                        Share your email for a free virtual class
-                      </p>
-                      <Link
-                        href="/forms"
-                        className="mt-4 inline-block w-fit rounded-md bg-[#D9E855] px-4 py-1.5 text-xs font-bold text-[#191919] transition-transform hover:scale-105"
-                      >
-                        Submit
-                      </Link>
-                    </div>
-                    <div className="w-40 shrink-0 sm:w-44">
-                      <img
-                        src="/images/founder-growth.jpg"
-                        alt="Studio coach"
-                        className="h-56 w-full object-cover"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Bottom Floating Glass Chip */}
-                  <div className="relative z-20 -mt-5 ml-1 flex w-56 items-center gap-2.5 rounded-xl border border-white/20 bg-[#1B1721]/90 p-3 text-xs shadow-xl backdrop-blur-xl">
-                    <UserPlus className="h-4 w-4 text-purple-300" />
-                    <div>
-                      <div className="font-medium text-white">Contact added to</div>
-                      <span className="mt-0.5 inline-block rounded bg-white/15 px-1.5 py-0.5 text-[10px] font-semibold">
-                        PROSPECT LIST
-                      </span>
-                    </div>
-                  </div>
+                <div className="relative mx-auto max-w-lg rounded-3xl border border-white/15 bg-white/[0.04] p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_30px_80px_rgba(0,0,0,0.5)] backdrop-blur-xl">
+                  <ViewportAudioVideo
+                    src="/videos/growth-flow.mp4"
+                    poster="/images/founder-growth.jpg"
+                  />
                 </div>
               </TiltCard>
             </div>

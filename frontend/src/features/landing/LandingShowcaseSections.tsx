@@ -16,10 +16,8 @@ import {
   Database,
   Mail,
   Mic,
-  MousePointer2,
   PlaySquare,
   Sparkles,
-  Star,
   TrendingUp,
   UserPlus,
   Users,
@@ -122,7 +120,6 @@ const MARQUEE_ROW_2 = [
 ];
 
 export function LandingShowcaseSections() {
-  const [demoStars, setDemoStars] = useState(4);
   const [storyIdx, setStoryIdx] = useState(0);
 
   return (
@@ -163,80 +160,16 @@ export function LandingShowcaseSections() {
             {/* Right 3D Interactive Stage */}
             <div className="lg:col-span-7">
               <TiltCard>
-                <div className="relative overflow-hidden rounded-3xl border border-[#E5E4DF] bg-gradient-to-br from-[#F3F2F6] via-[#EAE8EE] to-[#DFDCE6] p-6 sm:p-10 shadow-inner">
-                  {/* Floating AI Prompt Bubble */}
-                  <motion.div
-                    animate={{ y: [0, -6, 0] }}
-                    transition={{ duration: 4.5, repeat: Infinity, ease: "easeInOut" }}
-                    className="relative z-20 ml-auto mb-3 max-w-[240px] rounded-xl border border-white/80 bg-white/75 px-3.5 py-2.5 text-xs font-medium text-[#191919] shadow-lg backdrop-blur-md"
-                  >
-                    Build a feedback form for my fitness studio
-                  </motion.div>
-
-                  {/* Center Tilted Form + Editorial Photo Card */}
-                  <div className="relative mx-auto flex max-w-md items-center gap-3">
-                    {/* Floating Brand + Typography Badges */}
-                    <div className="hidden flex-col gap-2 sm:flex">
-                      <div className="rounded-xl bg-white px-4 py-2.5 text-sm font-bold italic tracking-tight shadow-md">
-                        FitCo
-                      </div>
-                      <div className="rounded-xl bg-white px-4 py-2.5 text-center text-base font-serif font-semibold shadow-md">
-                        Aa
-                      </div>
-                    </div>
-
-                    {/* Main Split Card */}
-                    <div className="relative flex flex-1 overflow-hidden rounded-2xl bg-[#6B5B2B] text-white shadow-2xl">
-                      <div className="flex flex-1 flex-col justify-between p-5">
-                        <div>
-                          <p className="text-xs font-medium text-white/80">
-                            Question 1
-                          </p>
-                          <h3 className="mt-1 text-base font-semibold leading-snug">
-                            Rate your recent class
-                          </h3>
-                          <div className="mt-3 flex gap-1">
-                            {[1, 2, 3, 4, 5].map((s) => (
-                              <button
-                                key={s}
-                                type="button"
-                                onClick={() => setDemoStars(s)}
-                                aria-label={`Rate ${s} stars`}
-                                className="transition-transform hover:scale-110"
-                              >
-                                <Star
-                                  className={`h-4 w-4 ${
-                                    s <= demoStars
-                                      ? "fill-[#D9E855] text-[#D9E855]"
-                                      : "text-white/40"
-                                  }`}
-                                />
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                        <span className="mt-4 inline-block w-fit rounded bg-[#D9E855] px-2.5 py-1 text-[10px] font-bold text-[#191919]">
-                          OK ✓
-                        </span>
-                      </div>
-                      <div className="relative w-36 shrink-0 sm:w-44">
-                        <img
-                          src="/images/fitness-form.jpg"
-                          alt="Fitness studio member"
-                          className="h-52 w-full object-cover"
-                        />
-                      </div>
-
-                      {/* Animated Pointer */}
-                      <motion.div
-                        animate={{ x: [0, 8, 0], y: [0, -5, 0] }}
-                        transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
-                        className="pointer-events-none absolute bottom-10 left-28 z-30 drop-shadow-md"
-                      >
-                        <MousePointer2 className="h-5 w-5 fill-white text-[#191919]" />
-                      </motion.div>
-                    </div>
-                  </div>
+                <div className="relative overflow-hidden rounded-3xl border border-[#E5E4DF] bg-[#F3F2F6] shadow-2xl">
+                  <video
+                    src="/videos/intelligent-forms.mp4"
+                    poster="/images/fitness-form.jpg"
+                    autoPlay
+                    loop
+                    muted
+                    playsInline
+                    className="aspect-[16/10] w-full object-cover"
+                  />
                 </div>
               </TiltCard>
             </div>

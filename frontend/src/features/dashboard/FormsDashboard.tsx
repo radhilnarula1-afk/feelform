@@ -115,7 +115,7 @@ export function FormsDashboard() {
       {/* Top Navbar */}
       <header className="sticky top-0 z-20 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <div className="flex items-center gap-3">
+          <Link href="/" className="flex items-center gap-3">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#191919] text-sm font-bold text-white">
               F
             </div>
@@ -123,7 +123,7 @@ export function FormsDashboard() {
             <span className="hidden rounded-full bg-[var(--bg-subtle)] px-2.5 py-0.5 text-xs font-medium text-[var(--ink-secondary)] sm:inline-block">
               My Workspace
             </span>
-          </div>
+          </Link>
           <button
             type="button"
             onClick={() => setCreateOpen(true)}

@@ -205,7 +205,7 @@ export function ResultsView({ formId }: { formId: string }) {
       <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-[var(--border-subtle)] bg-white px-4">
         <div className="flex items-center gap-3">
           <Link
-            href="/"
+            href="/forms"
             className="rounded-md p-1.5 text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)]"
             title="Back to forms"
           >

@@ -1,5 +1,5 @@
-import { FormsDashboard } from "@/features/dashboard/FormsDashboard";
+import { LandingPage } from "@/features/landing/LandingPage";
 
 export default function HomePage() {
-  return <FormsDashboard />;
+  return <LandingPage />;
 }

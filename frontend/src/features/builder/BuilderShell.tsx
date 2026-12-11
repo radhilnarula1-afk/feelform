@@ -298,7 +298,7 @@ export function BuilderShell({ formId }: { formId: string }) {
       <header className="flex h-14 shrink-0 items-center justify-between border-b border-[var(--border-subtle)] bg-white px-4">
         <div className="flex min-w-0 items-center gap-3">
           <Link
-            href="/"
+            href="/forms"
             className="rounded-md p-1.5 text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
             title="Back to forms"
           >

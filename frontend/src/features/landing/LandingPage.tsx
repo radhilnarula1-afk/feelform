@@ -16,6 +16,7 @@ import {
 import type { PublicForm } from "@/shared/types/api";
 import { FormRunner } from "@/features/respondent/FormRunner";
 import { FeelformAssistantWidget } from "./FeelformAssistantWidget";
+import { LandingShowcaseSections } from "./LandingShowcaseSections";
 
 const HERO_DEMO_FORM: PublicForm = {
   slug: "landing-demo",
@@ -367,62 +368,8 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* Light Editorial Feature Grid */}
-      <section id="features" className="bg-[#F7F7F5] py-20 text-[#191919]">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="max-w-2xl">
-            <h2
-              className="text-4xl font-normal tracking-tight sm:text-5xl"
-              style={{ fontFamily: "var(--font-serif)" }}
-            >
-              Designed for thoughtful creators and effortless responses
-            </h2>
-            <p className="mt-3 text-base text-[#5C5C58]">
-              Every interaction is crafted to feel calm, fast, and accessible on desktop and mobile.
-            </p>
-          </div>
-
-          <div className="mt-12 grid gap-6 md:grid-cols-3">
-            {[
-              {
-                icon: Layers,
-                title: "8 Essential Question Types",
-                body: "Short text, Long text, Multiple choice, Dropdown, Email, Number, Yes/No, and Star/Number Ratings—all validated on client and server.",
-              },
-              {
-                icon: Keyboard,
-                title: "Keyboard-First Navigation",
-                body: "Respondents breeze through with Enter, Shift+Enter for multiline notes, and arrow steppers—with full reduced-motion support.",
-              },
-              {
-                icon: BarChart3,
-                title: "Shareable Links & Analytics",
-                body: "Publish to a clean public URL with zero login required, inspect individual submissions, and export formulas-safe CSVs.",
-              },
-            ].map((feat, idx) => {
-              const Icon = feat.icon;
-              return (
-                <motion.div
-                  key={feat.title}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.3 }}
-                  transition={{ duration: 0.4, delay: idx * 0.08 }}
-                  className="rounded-2xl border border-[#E5E4DF] bg-white p-7 shadow-xs"
-                >
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#F0EFEA] text-[#191919]">
-                    <Icon className="h-5 w-5" />
-                  </div>
-                  <h3 className="mt-5 text-lg font-semibold">{feat.title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[#5C5C58]">
-                    {feat.body}
-                  </p>
-                </motion.div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
+      {/* Motion-rich 3D Showcase, Dark Flow & Marquee Sections */}
+      <LandingShowcaseSections />
 
       {/* Live Demo Templates Section */}
       <section id="templates" className="bg-white py-20 text-[#191919]">

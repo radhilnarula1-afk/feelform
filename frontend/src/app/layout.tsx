@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Instrument_Serif, Inter } from "next/font/google";
 import { Toaster } from "sonner";
+import { AgentationToolbar } from "@/shared/ui/AgentationToolbar";
 import { QueryProvider } from "@/shared/ui/QueryProvider";
 import "./globals.css";
 
@@ -30,6 +31,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <QueryProvider>
           {children}
           <Toaster position="bottom-right" richColors />
+          <AgentationToolbar />
         </QueryProvider>
       </body>
     </html>

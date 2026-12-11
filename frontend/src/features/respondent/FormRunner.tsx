@@ -54,10 +54,18 @@ export function FormRunner({
     }
   }, [mode, selectedQuestionId, questions, state.status, state.index]);
 
-  const handleAdvanceOrSubmit = async () => {
+  const handleAdvanceOrSubmit = async (overrideValue?: AnswerValue) => {
     if (!currentQuestion || state.status === "submitting") return;
 
-    const currentVal = state.answers[currentQuestion.id] ?? null;
+    const currentVal =
+      overrideValue !== undefined
+        ? overrideValue
+        : (state.answers[currentQuestion.id] ?? null);
+    const nextAnswers =
+      overrideValue !== undefined
+        ? { ...state.answers, [currentQuestion.id]: overrideValue }
+        : state.answers;
+
     const err = validateAnswer(currentQuestion, currentVal);
     if (err) {
       dispatch({ type: "NEXT", questions });
@@ -79,7 +87,7 @@ export function FormRunner({
     try {
       await apiFetch(`/public/forms/${form.slug}/responses`, {
         method: "POST",
-        body: JSON.stringify({ answers: state.answers }),
+        body: JSON.stringify({ answers: nextAnswers }),
       });
       dispatch({ type: "SUBMIT_OK" });
     } catch (error) {
@@ -280,7 +288,9 @@ export function FormRunner({
                             value,
                           })
                         }
-                        onSubmit={() => void handleAdvanceOrSubmit()}
+                        onSubmit={(overrideVal?: AnswerValue) =>
+                          void handleAdvanceOrSubmit(overrideVal)
+                        }
                         autoFocus={mode === "live"}
                       />
                     );

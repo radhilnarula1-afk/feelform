@@ -343,7 +343,12 @@ export function FormsDashboard() {
 
       {/* Create Form Modal */}
       {createOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Create a new form"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+        >
           <form
             onSubmit={(e) => {
               e.preventDefault();

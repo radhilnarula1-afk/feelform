@@ -370,7 +370,7 @@ export function BuilderShell({ formId }: { formId: string }) {
       {/* 3-Pane Builder */}
       <div className="flex flex-1 overflow-hidden">
         {/* Left Pane: Question List */}
-        <aside className="flex w-64 shrink-0 flex-col border-r border-[var(--border-subtle)] bg-white lg:w-72">
+        <aside className="flex w-56 shrink-0 flex-col border-r border-[var(--border-subtle)] bg-white xl:w-64">
           <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3">
             <span className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-secondary)]">
               Questions ({form.questions.length})
@@ -432,7 +432,7 @@ export function BuilderShell({ formId }: { formId: string }) {
         </aside>
 
         {/* Center Pane: Editor + Live Preview */}
-        <main className="flex flex-1 flex-col overflow-y-auto p-4 sm:p-6">
+        <main className="flex min-w-0 flex-1 flex-col overflow-y-auto p-4 sm:p-6">
           {selectedQuestion ? (
             <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5">
               {/* Inline Question Title & Description Editor */}
@@ -499,7 +499,7 @@ export function BuilderShell({ formId }: { formId: string }) {
         </main>
 
         {/* Right Pane: Settings */}
-        <aside className="hidden w-72 shrink-0 flex-col border-l border-[var(--border-subtle)] bg-white md:flex lg:w-80">
+        <aside className="hidden w-64 shrink-0 flex-col border-l border-[var(--border-subtle)] bg-white md:flex xl:w-72">
           <div className="flex border-b border-[var(--border-subtle)]">
             <button
               type="button"

@@ -19,7 +19,7 @@ export interface RespondentInputProps<Q extends Question = Question> {
   question: Q;
   value: AnswerValue;
   onChange: (value: AnswerValue) => void;
-  onSubmit: () => void;
+  onSubmit: (overrideValue?: AnswerValue) => void;
   autoFocus?: boolean;
 }
 
@@ -186,7 +186,7 @@ export function MultipleChoiceInput({
       onChange(next);
     } else {
       onChange(id);
-      setTimeout(() => onSubmit(), 160);
+      setTimeout(() => onSubmit(id), 160);
     }
   };
 
@@ -264,7 +264,7 @@ export function YesNoInput({
 }: RespondentInputProps<Extract<Question, { type: "yes_no" }>>) {
   const pick = (val: boolean) => {
     onChange(val);
-    setTimeout(() => onSubmit(), 160);
+    setTimeout(() => onSubmit(val), 160);
   };
 
   return (
@@ -320,7 +320,7 @@ export function RatingInput({
 
   const pick = (rating: number) => {
     onChange(rating);
-    setTimeout(() => onSubmit(), 180);
+    setTimeout(() => onSubmit(rating), 180);
   };
 
   return (

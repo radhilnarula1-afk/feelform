@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import type { PublicForm } from "@/shared/types/api";
 import { FormRunner } from "@/features/respondent/FormRunner";
+import { FeelformAssistantWidget } from "./FeelformAssistantWidget";
 
 const HERO_DEMO_FORM: PublicForm = {
   slug: "landing-demo",
@@ -505,6 +506,8 @@ export function LandingPage() {
           </Link>
         </div>
       </footer>
+
+      <FeelformAssistantWidget />
     </div>
   );
 }

@@ -2,13 +2,15 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { toast } from "sonner";
 import {
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
   Download,
   Loader2,
+  Sparkles,
   Star,
   X,
 } from "lucide-react";
@@ -155,6 +157,22 @@ export function ResultsView({ formId }: { formId: string }) {
   const [tab, setTab] = useState<"summary" | "responses">("summary");
   const [page, setPage] = useState(1);
   const [selectedResponseId, setSelectedResponseId] = useState<string | null>(null);
+  const [insights, setInsights] = useState<{
+    headline: string;
+    highlights: string[];
+    action_items: string[];
+  } | null>(null);
+
+  const insightsMutation = useMutation({
+    mutationFn: () =>
+      apiFetch<{
+        headline: string;
+        highlights: string[];
+        action_items: string[];
+      }>(`/forms/${formId}/ai-insights`, { method: "POST" }),
+    onSuccess: (data) => setInsights(data),
+    onError: (err: Error) => toast.error(err.message),
+  });
 
   const { data: form } = useQuery({
     queryKey: ["form", formId],
@@ -274,6 +292,63 @@ export function ResultsView({ formId }: { formId: string }) {
 
         {tab === "summary" && (
           <>
+            {/* AI Insights Card */}
+            {stats && stats.total_responses > 0 && (
+              <div className="mb-6 rounded-xl border border-purple-200 bg-gradient-to-br from-purple-50/80 to-white p-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="h-4 w-4 text-purple-600" />
+                    <h2 className="text-sm font-semibold text-[var(--ink-primary)]">
+                      AI Response Insights (Groq)
+                    </h2>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={insightsMutation.isPending}
+                    onClick={() => insightsMutation.mutate()}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#191919] px-3 py-1.5 text-xs font-medium text-white hover:bg-black/85 disabled:opacity-50"
+                  >
+                    {insightsMutation.isPending ? (
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        Analyzing...
+                      </>
+                    ) : insights ? (
+                      "Refresh insights"
+                    ) : (
+                      "Generate AI Summary"
+                    )}
+                  </button>
+                </div>
+                {insights && (
+                  <div className="mt-4 space-y-3 text-sm">
+                    <p className="font-medium text-[var(--ink-primary)]">
+                      {insights.headline}
+                    </p>
+                    {insights.highlights.length > 0 && (
+                      <ul className="list-disc space-y-1 pl-5 text-xs text-[var(--ink-secondary)]">
+                        {insights.highlights.map((h, i) => (
+                          <li key={i}>{h}</li>
+                        ))}
+                      </ul>
+                    )}
+                    {insights.action_items.length > 0 && (
+                      <div className="pt-1">
+                        <span className="text-xs font-semibold text-purple-800">
+                          Recommended actions:
+                        </span>
+                        <ul className="mt-1 list-disc space-y-1 pl-5 text-xs text-[var(--ink-secondary)]">
+                          {insights.action_items.map((a, i) => (
+                            <li key={i}>{a}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
             {statsLoading ? (
               <div className="flex justify-center py-12">
                 <Loader2 className="h-6 w-6 animate-spin text-[var(--ink-muted)]" />

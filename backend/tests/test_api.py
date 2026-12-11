@@ -103,3 +103,10 @@ def test_form_lifecycle_and_validation(client):
     # 10. Unpublish hides public form with 404
     client.post(f"/api/forms/{fid}/unpublish")
     assert client.get(f"/api/public/forms/{slug}").status_code == 404
+
+
+def test_ai_requires_groq_key(client):
+    res = client.post("/api/ai/generate-form", json={"prompt": "Customer feedback survey"})
+    assert res.status_code == 503
+    assert res.json()["error"]["code"] == "AI_NOT_CONFIGURED"
+

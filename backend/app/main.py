@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import forms, public, questions, responses
+from app.api.routes import ai, forms, public, questions, responses
 from app.core.config import settings
 from app.db.session import Base, SessionLocal, engine
 from app.errors import register_exception_handlers
@@ -40,3 +40,4 @@ app.include_router(forms.router, prefix="/api")
 app.include_router(questions.router, prefix="/api")
 app.include_router(responses.router, prefix="/api")
 app.include_router(public.router, prefix="/api")
+app.include_router(ai.router, prefix="/api")

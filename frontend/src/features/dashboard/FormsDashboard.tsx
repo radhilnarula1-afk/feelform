@@ -14,6 +14,7 @@ import {
   MoreHorizontal,
   Pencil,
   Plus,
+  Sparkles,
   Trash2,
 } from "lucide-react";
 import { apiFetch } from "@/shared/lib/api";
@@ -25,6 +26,8 @@ export function FormsDashboard() {
 
   const [createOpen, setCreateOpen] = useState(false);
   const [newTitle, setNewTitle] = useState("");
+  const [aiOpen, setAiOpen] = useState(false);
+  const [aiPrompt, setAiPrompt] = useState("");
   const [renameTarget, setRenameTarget] = useState<FormSummary | null>(null);
   const [renameTitle, setRenameTitle] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<FormSummary | null>(null);
@@ -46,6 +49,22 @@ export function FormsDashboard() {
       setCreateOpen(false);
       setNewTitle("");
       toast.success("Form created");
+      router.push(`/forms/${created.id}/edit`);
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  const aiGenerateMutation = useMutation({
+    mutationFn: (prompt: string) =>
+      apiFetch<FormDetail>("/ai/generate-form", {
+        method: "POST",
+        body: JSON.stringify({ prompt }),
+      }),
+    onSuccess: (created) => {
+      queryClient.invalidateQueries({ queryKey: ["forms"] });
+      setAiOpen(false);
+      setAiPrompt("");
+      toast.success("AI form generated!");
       router.push(`/forms/${created.id}/edit`);
     },
     onError: (err: Error) => toast.error(err.message),
@@ -124,14 +143,24 @@ export function FormsDashboard() {
               My Workspace
             </span>
           </div>
-          <button
-            type="button"
-            onClick={() => setCreateOpen(true)}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#191919] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-black/85"
-          >
-            <Plus className="h-4 w-4" />
-            Create form
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setAiOpen(true)}
+              className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-white px-3.5 py-2 text-sm font-medium text-[var(--ink-primary)] transition-colors hover:bg-[var(--bg-subtle)]"
+            >
+              <Sparkles className="h-4 w-4 text-purple-600" />
+              Generate with AI
+            </button>
+            <button
+              type="button"
+              onClick={() => setCreateOpen(true)}
+              className="inline-flex items-center gap-2 rounded-lg bg-[#191919] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-black/85"
+            >
+              <Plus className="h-4 w-4" />
+              Create form
+            </button>
+          </div>
         </div>
       </header>
 
@@ -340,6 +369,57 @@ export function FormsDashboard() {
           </div>
         )}
       </main>
+
+      {/* AI Generate Form Modal */}
+      {aiOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Generate form with AI"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+        >
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (aiPrompt.trim().length < 5) return;
+              aiGenerateMutation.mutate(aiPrompt.trim());
+            }}
+            className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl"
+          >
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-5 w-5 text-purple-600" />
+              <h2 className="text-lg font-semibold">Generate form with Groq AI</h2>
+            </div>
+            <p className="mt-1 text-sm text-[var(--ink-secondary)]">
+              Describe what you want to ask and AI will build the questions for you.
+            </p>
+            <textarea
+              autoFocus
+              rows={3}
+              value={aiPrompt}
+              onChange={(e) => setAiPrompt(e.target.value)}
+              placeholder="e.g. Post-event feedback survey for a developer conference with rating, track dropdown, and open feedback"
+              className="mt-4 w-full rounded-lg border border-[var(--border-subtle)] px-3 py-2 text-sm focus:border-[#191919] focus:outline-none"
+            />
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setAiOpen(false)}
+                className="rounded-lg px-4 py-2 text-sm font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)]"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={aiPrompt.trim().length < 5 || aiGenerateMutation.isPending}
+                className="rounded-lg bg-[#191919] px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+              >
+                {aiGenerateMutation.isPending ? "Generating..." : "Generate form"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {/* Create Form Modal */}
       {createOpen && (

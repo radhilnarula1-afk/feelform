@@ -105,7 +105,10 @@ def test_form_lifecycle_and_validation(client):
     assert client.get(f"/api/public/forms/{slug}").status_code == 404
 
 
-def test_ai_requires_groq_key(client):
+def test_ai_requires_groq_key(client, monkeypatch):
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "groq_api_key", "")
     res = client.post("/api/ai/generate-form", json={"prompt": "Customer feedback survey"})
     assert res.status_code == 503
     assert res.json()["error"]["code"] == "AI_NOT_CONFIGURED"

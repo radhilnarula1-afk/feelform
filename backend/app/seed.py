@@ -1,9 +1,62 @@
+import json
 from datetime import datetime, timedelta, timezone
 
+import httpx
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.models import Answer, Form, Question, Response, generate_uuid
+
+
+def _fetch_groq_feedback_samples() -> list[tuple[str, int, str, str | None, str | None]] | None:
+    """Use Groq to generate realistic initial feedback responses on first seed, if configured."""
+    if not settings.groq_api_key.strip():
+        return None
+    prompt = (
+        "Generate 6 realistic, diverse product feedback responses as JSON: "
+        '{"samples": [{"name": "Full Name", "rating": 4, '
+        '"choice": "c_builder|c_runner|c_results|c_csv", '
+        '"notes": "1 short sentence or null", "email": "email@example.com or null"}]}. '
+        "Rating must be integer 1..5."
+    )
+    try:
+        with httpx.Client(timeout=12.0) as client:
+            res = client.post(
+                "https://api.groq.com/openai/v1/chat/completions",
+                headers={
+                    "Authorization": f"Bearer {settings.groq_api_key.strip()}",
+                    "Content-Type": "application/json",
+                },
+                json={
+                    "model": settings.groq_model,
+                    "response_format": {"type": "json_object"},
+                    "temperature": 0.7,
+                    "messages": [{"role": "user", "content": prompt}],
+                },
+            )
+        if res.status_code >= 400:
+            return None
+        content = res.json()["choices"][0]["message"]["content"]
+        items = json.loads(content).get("samples", [])
+        valid_choices = {"c_builder", "c_runner", "c_results", "c_csv"}
+        out: list[tuple[str, int, str, str | None, str | None]] = []
+        for row in items[:6]:
+            if not isinstance(row, dict):
+                continue
+            name = str(row.get("name") or "").strip()
+            rating = row.get("rating")
+            choice = str(row.get("choice") or "c_runner")
+            if not name or not isinstance(rating, int) or not (1 <= rating <= 5):
+                continue
+            if choice not in valid_choices:
+                choice = "c_runner"
+            notes = str(row["notes"]).strip() if row.get("notes") else None
+            email = str(row["email"]).strip() if row.get("email") and "@" in str(row["email"]) else None
+            out.append((name, rating, choice, notes, email))
+        return out if len(out) >= 3 else None
+    except Exception:
+        return None
 
 
 def seed_if_empty(db: Session) -> bool:
@@ -98,7 +151,7 @@ def seed_if_empty(db: Session) -> bool:
     db.add_all([q1_name, q1_rating, q1_choice, q1_notes, q1_email])
     db.flush()
 
-    feedback_samples = [
+    feedback_samples = _fetch_groq_feedback_samples() or [
         ("Aarav Mehta", 5, "c_runner", "Keyboard navigation feels super snappy!", "aarav@example.com"),
         ("Priya Sharma", 4, "c_builder", "Would love custom color themes soon.", "priya@example.com"),
         ("Liam Chen", 5, "c_runner", None, None),

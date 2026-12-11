@@ -6,7 +6,7 @@ class Settings(BaseSettings):
     frontend_origin: str = "http://localhost:3000"
     public_base_url: str = "http://localhost:3000"
     groq_api_key: str = ""
-    groq_model: str = "llama-3.3-70b-versatile"
+    groq_model: str = "openai/gpt-oss-120b"
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

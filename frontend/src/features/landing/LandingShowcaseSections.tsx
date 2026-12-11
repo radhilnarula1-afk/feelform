@@ -1,9 +1,11 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
+  AnimatePresence,
   motion,
+  useMotionTemplate,
   useMotionValue,
   useSpring,
   useTransform,
@@ -11,12 +13,14 @@ import {
 import {
   ArrowRight,
   BarChart3,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Database,
   Mail,
   Mic,
   PlaySquare,
+  ShieldCheck,
   Sparkles,
   TrendingUp,
   UserPlus,
@@ -34,33 +38,49 @@ function TiltCard({
   const ref = useRef<HTMLDivElement>(null);
   const x = useMotionValue(0);
   const y = useMotionValue(0);
-  const rotateX = useSpring(useTransform(y, [-0.5, 0.5], [7, -7]), {
-    stiffness: 180,
-    damping: 22,
+  const px = useMotionValue(50);
+  const py = useMotionValue(50);
+
+  const rotateX = useSpring(useTransform(y, [-0.5, 0.5], [5, -5]), {
+    stiffness: 160,
+    damping: 24,
   });
-  const rotateY = useSpring(useTransform(x, [-0.5, 0.5], [-8, 8]), {
-    stiffness: 180,
-    damping: 22,
+  const rotateY = useSpring(useTransform(x, [-0.5, 0.5], [-6, 6]), {
+    stiffness: 160,
+    damping: 24,
   });
 
+  const sheen = useMotionTemplate`radial-gradient(460px circle at ${px}% ${py}%, rgba(255, 255, 255, 0.14), transparent 65%)`;
+
   return (
-    <div style={{ perspective: 1200 }} className={className}>
+    <div style={{ perspective: 1400 }} className={className}>
       <motion.div
         ref={ref}
         style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}
         onMouseMove={(e) => {
           const rect = ref.current?.getBoundingClientRect();
           if (!rect) return;
-          x.set((e.clientX - rect.left) / rect.width - 0.5);
-          y.set((e.clientY - rect.top) / rect.height - 0.5);
+          const nx = (e.clientX - rect.left) / rect.width;
+          const ny = (e.clientY - rect.top) / rect.height;
+          x.set(nx - 0.5);
+          y.set(ny - 0.5);
+          px.set(nx * 100);
+          py.set(ny * 100);
         }}
         onMouseLeave={() => {
           x.set(0);
           y.set(0);
+          px.set(50);
+          py.set(50);
         }}
-        className="w-full h-full"
+        className="relative h-full w-full"
       >
         {children}
+        <motion.div
+          aria-hidden
+          style={{ background: sheen }}
+          className="pointer-events-none absolute inset-0 z-30 rounded-2xl"
+        />
       </motion.div>
     </div>
   );
@@ -68,11 +88,50 @@ function TiltCard({
 
 function GlowIcon({ icon: Icon }: { icon: typeof TrendingUp }) {
   return (
-    <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-purple-400/30 bg-[#251E2E] text-white shadow-[0_0_24px_rgba(168,85,247,0.45)]">
+    <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/[0.06] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_8px_24px_rgba(0,0,0,0.35)]">
       <Icon className="h-4 w-4 text-purple-200" />
     </div>
   );
 }
+
+const FLOW_STEPS = [
+  {
+    id: "capture",
+    num: "01",
+    label: "Conversational Capture",
+    title: "One question at a time, zero cognitive load",
+    desc: "Respondents focus on a single prompt with keyboard navigation, auto-advance on choices, and smooth vertical motion.",
+    preview: [
+      { k: "Question 1", v: "What's your work email?", ok: true },
+      { k: "Input", v: "alex@company.com", ok: true },
+      { k: "Progress", v: "1 / 4 · 25% complete", ok: true },
+    ],
+  },
+  {
+    id: "validate",
+    num: "02",
+    label: "Validate & Persist",
+    title: "Dual-layer validation into SQLite or Supabase",
+    desc: "Client-side Zod checks give instant feedback while FastAPI & Pydantic re-validate every answer before committing.",
+    preview: [
+      { k: "Email check", v: "RFC 5322 valid", ok: true },
+      { k: "Rating range", v: "5 ∈ [1..5] verified", ok: true },
+      { k: "Transaction", v: "Committed to DB (12ms)", ok: true },
+    ],
+  },
+  {
+    id: "analyze",
+    num: "03",
+    label: "Analyze with Groq",
+    title: "Instant distributions, CSVs & AI takeaways",
+    desc: "View completion rates, choice percentages, and one-click Groq AI summaries grounded directly in your responses.",
+    preview: [
+      { k: "Completion", v: "94.2% across 128 runs", ok: true },
+      { k: "Avg Rating", v: "4.8 / 5.0 stars", ok: true },
+      { k: "Groq Insight", v: "\"Keyboard UX praised by 78%\"", ok: true },
+    ],
+  },
+] as const;
 
 const TESTIMONIALS = [
   {
@@ -121,6 +180,24 @@ const MARQUEE_ROW_2 = [
 
 export function LandingShowcaseSections() {
   const [storyIdx, setStoryIdx] = useState(0);
+  const [activeFlowStep, setActiveFlowStep] = useState(0);
+
+  // Pro mouse-tracking specular reflection across the dark Apple-grade Flow section
+  const sectionRef = useRef<HTMLElement>(null);
+  const mouseX = useMotionValue(700);
+  const mouseY = useMotionValue(300);
+  const smoothX = useSpring(mouseX, { stiffness: 120, damping: 24 });
+  const smoothY = useSpring(mouseY, { stiffness: 120, damping: 24 });
+  const sectionSpotlight = useMotionTemplate`radial-gradient(720px circle at ${smoothX}px ${smoothY}px, rgba(168, 85, 247, 0.12), rgba(255, 255, 255, 0.04) 35%, transparent 70%)`;
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setActiveFlowStep((prev) => (prev + 1) % FLOW_STEPS.length);
+    }, 5500);
+    return () => clearInterval(timer);
+  }, []);
+
+  const currentFlow = FLOW_STEPS[activeFlowStep];
 
   return (
     <>
@@ -130,7 +207,7 @@ export function LandingShowcaseSections() {
           <div className="grid items-center gap-12 lg:grid-cols-12">
             {/* Left Copy */}
             <motion.div
-              initial={{ opacity: 0, y: 24 }}
+              initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.3 }}
               transition={{ duration: 0.45 }}
@@ -193,61 +270,147 @@ export function LandingShowcaseSections() {
                 title: "Advanced Analytics",
                 desc: "Inspect completion rates, option distributions, and AI-powered response summaries.",
               },
-            ].map((item) => (
-              <div key={item.title} className="flex gap-4">
-                <GlowIcon icon={item.icon} />
-                <div>
-                  <h3 className="text-sm font-semibold text-[#191919]">{item.title}</h3>
-                  <p className="mt-1 text-xs leading-relaxed text-[#5C5C58]">
-                    {item.desc}
-                  </p>
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <div key={item.title} className="flex gap-4">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E5E4DF] bg-[#F7F7F5] text-[#191919]">
+                    <Icon className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-semibold text-[#191919]">{item.title}</h3>
+                    <p className="mt-1 text-xs leading-relaxed text-[#5C5C58]">
+                      {item.desc}
+                    </p>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* 2 & 3. DARK PLUM FLOW SECTIONS ("the flow begins...") */}
-      <section className="relative overflow-hidden bg-[#221B24] py-24 text-white">
-        <div
+      {/* 2 & 3. DARK APPLE-GRADE FLOW SECTION WITH MOUSE SPECULAR LIGHT REFLECTION */}
+      <section
+        ref={sectionRef}
+        onMouseMove={(e) => {
+          const rect = sectionRef.current?.getBoundingClientRect();
+          if (!rect) return;
+          mouseX.set(e.clientX - rect.left);
+          mouseY.set(e.clientY - rect.top);
+        }}
+        className="relative overflow-hidden bg-[#110F14] py-28 text-white"
+      >
+        {/* Dynamic Mouse-Following Light Reflection */}
+        <motion.div
           aria-hidden
-          className="pointer-events-none absolute -left-40 top-40 h-96 w-96 rounded-full bg-purple-600/20 blur-[120px]"
+          style={{ background: sectionSpotlight }}
+          className="pointer-events-none absolute inset-0 z-0"
         />
+
+        {/* Subtle Hairline Top Specular Edge */}
         <div
           aria-hidden
-          className="pointer-events-none absolute -right-40 bottom-40 h-96 w-96 rounded-full bg-purple-500/15 blur-[120px]"
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent"
         />
 
         <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6">
-          <h2
-            className="text-center text-4xl font-normal tracking-tight text-white/95 sm:text-5xl"
-            style={{ fontFamily: "var(--font-serif)" }}
-          >
-            the flow begins...
-          </h2>
+          <div className="text-center">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.05] px-3 py-1 text-[11px] font-medium tracking-wide text-white/80">
+              <ShieldCheck className="h-3.5 w-3.5 text-purple-300" />
+              Precision Architecture
+            </span>
+            <h2
+              className="mt-4 text-4xl font-normal tracking-tight text-white sm:text-6xl"
+              style={{ fontFamily: "var(--font-serif)" }}
+            >
+              the flow begins...
+            </h2>
+          </div>
+
+          {/* Interactive "How It Works" Apple-Style Segmented Pipeline */}
+          <div className="mt-12 rounded-3xl border border-white/12 bg-white/[0.03] p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_24px_80px_rgba(0,0,0,0.45)] backdrop-blur-xl sm:p-8">
+            <div className="grid gap-3 md:grid-cols-3">
+              {FLOW_STEPS.map((step, idx) => {
+                const active = activeFlowStep === idx;
+                return (
+                  <button
+                    key={step.id}
+                    type="button"
+                    onClick={() => setActiveFlowStep(idx)}
+                    className={`relative rounded-2xl border p-4 text-left transition-all ${
+                      active
+                        ? "border-white/25 bg-white/[0.09] shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]"
+                        : "border-white/5 bg-transparent hover:border-white/15 hover:bg-white/[0.04]"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between text-xs font-semibold">
+                      <span className="font-mono text-purple-300">{step.num}</span>
+                      <span className="text-white/50">{step.label}</span>
+                    </div>
+                    <div className="mt-2 text-sm font-semibold text-white">
+                      {step.title}
+                    </div>
+                    {active && (
+                      <motion.div
+                        layoutId="flow-step-underline"
+                        className="mt-3 h-0.5 w-full rounded-full bg-gradient-to-r from-purple-400 to-white"
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={currentFlow.id}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                className="mt-6 grid items-center gap-6 rounded-2xl border border-white/10 bg-[#0A090C]/90 p-5 sm:grid-cols-12 sm:p-6"
+              >
+                <div className="sm:col-span-6">
+                  <p className="text-sm leading-relaxed text-white/75">
+                    {currentFlow.desc}
+                  </p>
+                </div>
+                <div className="space-y-2 sm:col-span-6">
+                  {currentFlow.preview.map((row) => (
+                    <div
+                      key={row.k}
+                      className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2 text-xs"
+                    >
+                      <span className="text-white/55">{row.k}</span>
+                      <span className="flex items-center gap-1.5 font-medium text-white">
+                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                        {row.v}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </motion.div>
+            </AnimatePresence>
+          </div>
 
           {/* Growth Flow Row (Visual Left, Copy Right) */}
-          <div className="mt-16 grid items-center gap-12 lg:grid-cols-12">
+          <div className="mt-20 grid items-center gap-12 lg:grid-cols-12">
             <div className="lg:col-span-6">
               <TiltCard>
-                <div className="relative mx-auto max-w-md py-6">
+                <div className="relative mx-auto max-w-md rounded-3xl border border-white/15 bg-white/[0.04] p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_30px_80px_rgba(0,0,0,0.5)] backdrop-blur-xl">
                   {/* Top Floating Glass Chip */}
-                  <motion.div
-                    animate={{ y: [0, -5, 0] }}
-                    transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-                    className="relative z-20 ml-auto mb-[-18px] mr-2 w-52 rounded-xl border border-white/20 bg-[#2C2233]/90 p-3 text-xs shadow-xl backdrop-blur-xl"
-                  >
+                  <div className="relative z-20 ml-auto mb-[-16px] mr-1 w-48 rounded-xl border border-white/20 bg-[#1B1721]/90 p-3 text-xs shadow-xl backdrop-blur-xl">
                     <div className="font-semibold text-white">Sign up for more classes!</div>
                     <div className="mt-2 rounded bg-[#D9E855] py-1 text-center text-[10px] font-bold text-[#191919]">
                       Get membership
                     </div>
-                  </motion.div>
+                  </div>
 
                   {/* Main Growth Card */}
-                  <div className="relative flex overflow-hidden rounded-2xl border border-white/15 bg-[#63562B] shadow-[0_25px_70px_rgba(168,85,247,0.22)]">
+                  <div className="relative flex overflow-hidden rounded-2xl border border-white/15 bg-[#63562B] shadow-2xl">
                     <div className="flex flex-1 flex-col justify-center p-5">
-                      <span className="text-[10px] font-semibold uppercase tracking-wider text-white/70">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-white/75">
                         FitCo
                       </span>
                       <p className="mt-2 text-sm font-medium leading-snug text-white">
@@ -270,11 +433,7 @@ export function LandingShowcaseSections() {
                   </div>
 
                   {/* Bottom Floating Glass Chip */}
-                  <motion.div
-                    animate={{ y: [0, 5, 0] }}
-                    transition={{ duration: 4.4, repeat: Infinity, ease: "easeInOut" }}
-                    className="relative z-20 -mt-6 ml-2 flex w-56 items-center gap-2.5 rounded-xl border border-white/20 bg-[#2C2233]/90 p-3 text-xs shadow-xl backdrop-blur-xl"
-                  >
+                  <div className="relative z-20 -mt-5 ml-1 flex w-56 items-center gap-2.5 rounded-xl border border-white/20 bg-[#1B1721]/90 p-3 text-xs shadow-xl backdrop-blur-xl">
                     <UserPlus className="h-4 w-4 text-purple-300" />
                     <div>
                       <div className="font-medium text-white">Contact added to</div>
@@ -282,13 +441,13 @@ export function LandingShowcaseSections() {
                         PROSPECT LIST
                       </span>
                     </div>
-                  </motion.div>
+                  </div>
                 </div>
               </TiltCard>
             </div>
 
             <motion.div
-              initial={{ opacity: 0, y: 24 }}
+              initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.3 }}
               transition={{ duration: 0.45 }}
@@ -305,7 +464,7 @@ export function LandingShowcaseSections() {
               <h3 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
                 Be proactive with customer data
               </h3>
-              <p className="mt-4 max-w-lg text-sm leading-relaxed text-[#B5B0BE]">
+              <p className="mt-4 max-w-lg text-sm leading-relaxed text-white/70">
                 Capture leads, enrich submissions with structured validation, and turn
                 every completed form into actionable customer momentum.
               </p>
@@ -342,7 +501,7 @@ export function LandingShowcaseSections() {
                 <GlowIcon icon={item.icon} />
                 <div>
                   <h4 className="text-sm font-semibold text-white">{item.title}</h4>
-                  <p className="mt-1 text-xs leading-relaxed text-[#B5B0BE]">
+                  <p className="mt-1 text-xs leading-relaxed text-white/65">
                     {item.desc}
                   </p>
                 </div>
@@ -353,7 +512,7 @@ export function LandingShowcaseSections() {
           {/* Research Flow Row (Copy Left, Visual Right) */}
           <div className="mt-24 grid items-center gap-12 lg:grid-cols-12">
             <motion.div
-              initial={{ opacity: 0, y: 24 }}
+              initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.3 }}
               transition={{ duration: 0.45 }}
@@ -370,7 +529,7 @@ export function LandingShowcaseSections() {
               <h3 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
                 Run fast research, moderated by AI
               </h3>
-              <p className="mt-4 text-sm leading-relaxed text-[#B5B0BE]">
+              <p className="mt-4 text-sm leading-relaxed text-white/70">
                 Make data-backed product decisions in minutes. Collect structured responses
                 and let Groq AI distill themes and recommended actions.
               </p>
@@ -386,13 +545,8 @@ export function LandingShowcaseSections() {
 
             <div className="lg:col-span-7">
               <TiltCard>
-                <div className="relative mx-auto max-w-md py-6">
-                  {/* Top Floating Glass Chip */}
-                  <motion.div
-                    animate={{ y: [0, -5, 0] }}
-                    transition={{ duration: 4.2, repeat: Infinity, ease: "easeInOut" }}
-                    className="relative z-20 ml-auto mb-[-18px] mr-2 w-52 rounded-xl border border-white/20 bg-[#2C2233]/90 p-3 text-xs shadow-xl backdrop-blur-xl"
-                  >
+                <div className="relative mx-auto max-w-md rounded-3xl border border-white/15 bg-white/[0.04] p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_30px_80px_rgba(0,0,0,0.5)] backdrop-blur-xl">
+                  <div className="relative z-20 ml-auto mb-[-16px] mr-1 w-48 rounded-xl border border-white/20 bg-[#1B1721]/90 p-3 text-xs shadow-xl backdrop-blur-xl">
                     <div className="flex items-center gap-2 font-semibold text-white">
                       <Users className="h-3.5 w-3.5 text-purple-300" />
                       Recruit participants
@@ -400,10 +554,9 @@ export function LandingShowcaseSections() {
                     <div className="mt-2 rounded bg-[#D9E855]/90 px-2 py-1 text-[10px] font-bold text-[#191919]">
                       2,000 VERIFIED
                     </div>
-                  </motion.div>
+                  </div>
 
-                  {/* Main Research Video Card */}
-                  <div className="relative flex overflow-hidden rounded-2xl border border-white/15 bg-[#EEF2FF] text-[#191919] shadow-[0_25px_70px_rgba(168,85,247,0.22)]">
+                  <div className="relative flex overflow-hidden rounded-2xl border border-white/15 bg-[#EEF2FF] text-[#191919] shadow-2xl">
                     <div className="flex flex-1 flex-col justify-center p-5">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-purple-700">
                         Feelform AI
@@ -439,15 +592,10 @@ export function LandingShowcaseSections() {
                     </div>
                   </div>
 
-                  {/* Bottom Floating Glass Chip */}
-                  <motion.div
-                    animate={{ y: [0, 5, 0] }}
-                    transition={{ duration: 4.6, repeat: Infinity, ease: "easeInOut" }}
-                    className="relative z-20 -mt-5 ml-2 flex w-48 items-center gap-2 rounded-xl border border-white/20 bg-[#2C2233]/90 px-3 py-2.5 text-xs font-medium text-white shadow-xl backdrop-blur-xl"
-                  >
+                  <div className="relative z-20 -mt-5 ml-1 flex w-48 items-center gap-2 rounded-xl border border-white/20 bg-[#1B1721]/90 p-3 text-xs font-medium text-white shadow-xl backdrop-blur-xl">
                     <Sparkles className="h-3.5 w-3.5 text-purple-300" />
                     Finalize study design
-                  </motion.div>
+                  </div>
                 </div>
               </TiltCard>
             </div>
@@ -475,7 +623,7 @@ export function LandingShowcaseSections() {
                 <GlowIcon icon={item.icon} />
                 <div>
                   <h4 className="text-sm font-semibold text-white">{item.title}</h4>
-                  <p className="mt-1 text-xs leading-relaxed text-[#B5B0BE]">
+                  <p className="mt-1 text-xs leading-relaxed text-white/65">
                     {item.desc}
                   </p>
                 </div>
@@ -622,7 +770,7 @@ export function LandingShowcaseSections() {
       </section>
 
       {/* 5. FINAL DARK SERIF CTA */}
-      <section className="relative overflow-hidden bg-[#221B24] py-24 text-center text-white">
+      <section className="relative overflow-hidden bg-[#110F14] py-24 text-center text-white">
         <div
           aria-hidden
           className="pointer-events-none absolute left-1/2 top-1/2 h-80 w-[600px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-purple-600/20 blur-[120px]"

@@ -4,14 +4,21 @@ import { useEffect, useRef } from "react";
 import { Check, Star } from "lucide-react";
 import type {
   AnswerValue,
+  DateSettings,
   DropdownSettings,
   EmailSettings,
+  LegalSettings,
   LongTextSettings,
   MultipleChoiceSettings,
+  NpsSettings,
   NumberSettings,
+  OpinionScaleSettings,
+  PhoneSettings,
   Question,
   RatingSettings,
   ShortTextSettings,
+  StatementSettings,
+  WebsiteSettings,
 } from "@/shared/types/question";
 import { cn } from "@/shared/lib/utils";
 
@@ -21,6 +28,7 @@ export interface RespondentInputProps<Q extends Question = Question> {
   onChange: (value: AnswerValue) => void;
   onSubmit: (overrideValue?: AnswerValue) => void;
   autoFocus?: boolean;
+  showLetters?: boolean;
 }
 
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -167,6 +175,7 @@ export function MultipleChoiceInput({
   value,
   onChange,
   onSubmit,
+  showLetters = true,
 }: RespondentInputProps<Extract<Question, { type: "multiple_choice" }>>) {
   const settings = question.settings as MultipleChoiceSettings;
   const allowMultiple = settings.allowMultiple;
@@ -189,6 +198,22 @@ export function MultipleChoiceInput({
       setTimeout(() => onSubmit(id), 160);
     }
   };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (target && ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
+      const upper = e.key.toUpperCase();
+      const idx = LETTERS.indexOf(upper);
+      if (idx >= 0 && idx < settings.choices.length) {
+        e.preventDefault();
+        toggleChoice(settings.choices[idx].id);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
   return (
     <div className="space-y-2.5">
@@ -214,16 +239,18 @@ export function MultipleChoiceInput({
               )}
             >
               <span className="flex items-center gap-3">
-                <span
-                  className={cn(
-                    "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded border text-xs font-semibold",
-                    isSelected
-                      ? "border-[var(--resp-ink)] bg-[var(--resp-ink)] text-[#1e1b24]"
-                      : "border-[var(--resp-border)] bg-transparent text-[var(--resp-ink)]"
-                  )}
-                >
-                  {letter}
-                </span>
+                {showLetters && (
+                  <span
+                    className={cn(
+                      "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded border text-xs font-semibold",
+                      isSelected
+                        ? "border-[var(--resp-ink)] bg-[var(--resp-ink)] text-[var(--resp-btn-ink)]"
+                        : "border-[var(--resp-border)] bg-transparent text-[var(--resp-ink)]"
+                    )}
+                  >
+                    {letter}
+                  </span>
+                )}
                 <span className="text-base font-medium">{choice.label}</span>
               </span>
               {isSelected && <Check className="h-4 w-4 shrink-0" />}
@@ -261,11 +288,30 @@ export function YesNoInput({
   value,
   onChange,
   onSubmit,
+  showLetters = true,
 }: RespondentInputProps<Extract<Question, { type: "yes_no" }>>) {
   const pick = (val: boolean) => {
     onChange(val);
     setTimeout(() => onSubmit(val), 160);
   };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (target && ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
+      const k = e.key.toLowerCase();
+      if (k === "y") {
+        e.preventDefault();
+        pick(true);
+      } else if (k === "n") {
+        e.preventDefault();
+        pick(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
   return (
     <div className="flex flex-wrap gap-3">
@@ -287,16 +333,18 @@ export function YesNoInput({
             )}
           >
             <span className="flex items-center gap-3">
-              <span
-                className={cn(
-                  "inline-flex h-6 w-6 items-center justify-center rounded border text-xs font-semibold",
-                  isSelected
-                    ? "border-[var(--resp-ink)] bg-[var(--resp-ink)] text-[#1e1b24]"
-                    : "border-[var(--resp-border)]"
-                )}
-              >
-                {opt.keycap}
-              </span>
+              {showLetters && (
+                <span
+                  className={cn(
+                    "inline-flex h-6 w-6 items-center justify-center rounded border text-xs font-semibold",
+                    isSelected
+                      ? "border-[var(--resp-ink)] bg-[var(--resp-ink)] text-[var(--resp-btn-ink)]"
+                      : "border-[var(--resp-border)]"
+                  )}
+                >
+                  {opt.keycap}
+                </span>
+              )}
               {opt.label}
             </span>
             {isSelected && <Check className="h-4 w-4" />}
@@ -345,6 +393,254 @@ export function RatingInput({
             ) : (
               num
             )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function OpinionScaleInput({
+  question,
+  value,
+  onChange,
+  onSubmit,
+}: RespondentInputProps<Extract<Question, { type: "opinion_scale" }>>) {
+  const settings = question.settings as OpinionScaleSettings;
+  const steps = settings.steps || 10;
+  const start = settings.startAtZero ? 0 : 1;
+  const nums = Array.from({ length: steps }, (_, i) => start + i);
+
+  const pick = (num: number) => {
+    onChange(num);
+    setTimeout(() => onSubmit(num), 160);
+  };
+
+  return (
+    <div className="space-y-2.5 max-w-xl">
+      <div className="grid grid-cols-5 sm:grid-cols-10 gap-1.5">
+        {nums.map((num) => {
+          const active = value === num;
+          return (
+            <button
+              key={num}
+              type="button"
+              onClick={() => pick(num)}
+              className={cn(
+                "flex h-12 items-center justify-center rounded-lg border text-sm font-semibold transition-all",
+                active
+                  ? "border-[var(--resp-ink)] bg-[var(--resp-surface-selected)] text-[var(--resp-ink)]"
+                  : "border-[var(--resp-border)] bg-[var(--resp-surface)] text-[var(--resp-muted)] hover:bg-[var(--resp-surface-hover)] hover:text-[var(--resp-ink)]"
+              )}
+            >
+              {num}
+            </button>
+          );
+        })}
+      </div>
+      <div className="flex items-center justify-between text-xs text-[var(--resp-muted)]">
+        <span>{settings.leftLabel || ""}</span>
+        <span>{settings.centerLabel || ""}</span>
+        <span>{settings.rightLabel || ""}</span>
+      </div>
+    </div>
+  );
+}
+
+export function NpsInput({
+  question,
+  value,
+  onChange,
+  onSubmit,
+}: RespondentInputProps<Extract<Question, { type: "nps" }>>) {
+  const settings = question.settings as NpsSettings;
+  const nums = Array.from({ length: 11 }, (_, i) => i);
+
+  const pick = (num: number) => {
+    onChange(num);
+    setTimeout(() => onSubmit(num), 160);
+  };
+
+  return (
+    <div className="space-y-2.5 max-w-xl">
+      <div className="grid grid-cols-6 sm:grid-cols-11 gap-1.5">
+        {nums.map((num) => {
+          const active = value === num;
+          return (
+            <button
+              key={num}
+              type="button"
+              onClick={() => pick(num)}
+              className={cn(
+                "flex h-12 items-center justify-center rounded-lg border text-sm font-semibold transition-all",
+                active
+                  ? "border-[var(--resp-ink)] bg-[var(--resp-surface-selected)] text-[var(--resp-ink)]"
+                  : "border-[var(--resp-border)] bg-[var(--resp-surface)] text-[var(--resp-muted)] hover:bg-[var(--resp-surface-hover)] hover:text-[var(--resp-ink)]"
+              )}
+            >
+              {num}
+            </button>
+          );
+        })}
+      </div>
+      <div className="flex items-center justify-between text-xs text-[var(--resp-muted)]">
+        <span>{settings.leftLabel || "Not at all likely"}</span>
+        <span>{settings.rightLabel || "Extremely likely"}</span>
+      </div>
+    </div>
+  );
+}
+
+export function StatementInput({
+  question,
+  onSubmit,
+}: RespondentInputProps<Extract<Question, { type: "statement" }>>) {
+  const settings = question.settings as StatementSettings;
+  return (
+    <p className="text-sm text-[var(--resp-muted)]">
+      Press <span className="font-semibold text-[var(--resp-ink)]">{settings.buttonText || "Continue"}</span> or{" "}
+      <kbd className="rounded border border-[var(--resp-border)] px-1.5 py-0.5 text-xs">Enter ↵</kbd>
+    </p>
+  );
+}
+
+export function DateInput({
+  question,
+  value,
+  onChange,
+  onSubmit,
+  autoFocus,
+}: RespondentInputProps<Extract<Question, { type: "date" }>>) {
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (autoFocus) ref.current?.focus();
+  }, [autoFocus, question.id]);
+  const settings = question.settings as DateSettings;
+  return (
+    <input
+      ref={ref}
+      type="date"
+      value={typeof value === "string" ? value : ""}
+      onChange={(e) => onChange(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+          e.preventDefault();
+          onSubmit();
+        }
+      }}
+      placeholder={settings.placeholder || "YYYY-MM-DD"}
+      className="w-full max-w-xs border-b-2 border-[var(--resp-border)] bg-transparent pb-3 text-2xl text-[var(--resp-ink)] focus:border-[var(--resp-ink)] focus:outline-none transition-colors"
+    />
+  );
+}
+
+export function PhoneInput({
+  question,
+  value,
+  onChange,
+  onSubmit,
+  autoFocus,
+}: RespondentInputProps<Extract<Question, { type: "phone" }>>) {
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (autoFocus) ref.current?.focus();
+  }, [autoFocus, question.id]);
+  const settings = question.settings as PhoneSettings;
+  return (
+    <input
+      ref={ref}
+      type="tel"
+      value={typeof value === "string" ? value : ""}
+      onChange={(e) => onChange(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+          e.preventDefault();
+          onSubmit();
+        }
+      }}
+      placeholder={settings.placeholder || "+1 (555) 000-0000"}
+      className="w-full border-b-2 border-[var(--resp-border)] bg-transparent pb-3 text-2xl text-[var(--resp-ink)] placeholder:text-[var(--resp-muted)]/60 focus:border-[var(--resp-ink)] focus:outline-none transition-colors"
+    />
+  );
+}
+
+export function WebsiteInput({
+  question,
+  value,
+  onChange,
+  onSubmit,
+  autoFocus,
+}: RespondentInputProps<Extract<Question, { type: "website" }>>) {
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (autoFocus) ref.current?.focus();
+  }, [autoFocus, question.id]);
+  const settings = question.settings as WebsiteSettings;
+  return (
+    <input
+      ref={ref}
+      type="url"
+      value={typeof value === "string" ? value : ""}
+      onChange={(e) => onChange(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+          e.preventDefault();
+          onSubmit();
+        }
+      }}
+      placeholder={settings.placeholder || "https://example.com"}
+      className="w-full border-b-2 border-[var(--resp-border)] bg-transparent pb-3 text-2xl text-[var(--resp-ink)] placeholder:text-[var(--resp-muted)]/60 focus:border-[var(--resp-ink)] focus:outline-none transition-colors"
+    />
+  );
+}
+
+export function LegalInput({
+  question,
+  value,
+  onChange,
+  onSubmit,
+  showLetters = true,
+}: RespondentInputProps<Extract<Question, { type: "legal" }>>) {
+  const settings = question.settings as LegalSettings;
+  const pick = (val: boolean) => {
+    onChange(val);
+    setTimeout(() => onSubmit(val), 160);
+  };
+  return (
+    <div className="flex flex-wrap gap-3">
+      {[
+        { label: settings.acceptLabel || "I accept", keycap: "A", val: true },
+        { label: settings.declineLabel || "I don't accept", keycap: "B", val: false },
+      ].map((opt) => {
+        const isSelected = value === opt.val;
+        return (
+          <button
+            key={opt.keycap}
+            type="button"
+            onClick={() => pick(opt.val)}
+            className={cn(
+              "flex min-w-[160px] items-center justify-between gap-4 rounded-lg border px-4 py-3 text-base font-medium transition-all",
+              isSelected
+                ? "border-[var(--resp-ink)] bg-[var(--resp-surface-selected)] text-[var(--resp-ink)]"
+                : "border-[var(--resp-border)] bg-[var(--resp-surface)] text-[var(--resp-ink)]/90 hover:bg-[var(--resp-surface-hover)]"
+            )}
+          >
+            <span className="flex items-center gap-3">
+              {showLetters && (
+                <span
+                  className={cn(
+                    "inline-flex h-6 w-6 items-center justify-center rounded border text-xs font-semibold",
+                    isSelected
+                      ? "border-[var(--resp-ink)] bg-[var(--resp-ink)] text-[var(--resp-btn-ink)]"
+                      : "border-[var(--resp-border)]"
+                  )}
+                >
+                  {opt.keycap}
+                </span>
+              )}
+              {opt.label}
+            </span>
+            {isSelected && <Check className="h-4 w-4" />}
           </button>
         );
       })}

@@ -11,7 +11,7 @@ interface BuilderState {
   setForm: (form: FormDetail) => void;
   selectQuestion: (id: string | null) => void;
   setSaveStatus: (status: SaveStatus) => void;
-  updateFormMeta: (patch: Partial<Pick<FormDetail, "title" | "settings" | "status" | "slug">>) => void;
+  updateFormMeta: (patch: Partial<Pick<FormDetail, "title" | "theme" | "settings" | "status" | "slug">>) => void;
   addQuestionLocal: (q: Question) => void;
   updateQuestionLocal: (
     id: string,

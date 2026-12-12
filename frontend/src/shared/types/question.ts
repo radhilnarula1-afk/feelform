@@ -6,7 +6,14 @@ export type QuestionType =
   | "email"
   | "number"
   | "yes_no"
-  | "rating";
+  | "rating"
+  | "opinion_scale"
+  | "nps"
+  | "statement"
+  | "date"
+  | "phone"
+  | "website"
+  | "legal";
 
 export interface Choice {
   id: string;
@@ -26,11 +33,15 @@ interface BaseQuestion<T extends QuestionType, S> {
 export type ShortTextSettings = {
   placeholder?: string;
   maxLength?: number;
+  regexPattern?: string;
+  regexMessage?: string;
 };
 
 export type LongTextSettings = {
   placeholder?: string;
   maxLength?: number;
+  regexPattern?: string;
+  regexMessage?: string;
 };
 
 export type MultipleChoiceSettings = {
@@ -61,6 +72,40 @@ export type RatingSettings = {
   shape: "star" | "number";
 };
 
+export type OpinionScaleSettings = {
+  steps: number;
+  startAtZero?: boolean;
+  leftLabel?: string;
+  centerLabel?: string;
+  rightLabel?: string;
+};
+
+export type NpsSettings = {
+  leftLabel?: string;
+  rightLabel?: string;
+};
+
+export type StatementSettings = {
+  buttonText?: string;
+};
+
+export type DateSettings = {
+  placeholder?: string;
+};
+
+export type PhoneSettings = {
+  placeholder?: string;
+};
+
+export type WebsiteSettings = {
+  placeholder?: string;
+};
+
+export type LegalSettings = {
+  acceptLabel?: string;
+  declineLabel?: string;
+};
+
 export type Question =
   | BaseQuestion<"short_text", ShortTextSettings>
   | BaseQuestion<"long_text", LongTextSettings>
@@ -69,7 +114,14 @@ export type Question =
   | BaseQuestion<"email", EmailSettings>
   | BaseQuestion<"number", NumberSettings>
   | BaseQuestion<"yes_no", YesNoSettings>
-  | BaseQuestion<"rating", RatingSettings>;
+  | BaseQuestion<"rating", RatingSettings>
+  | BaseQuestion<"opinion_scale", OpinionScaleSettings>
+  | BaseQuestion<"nps", NpsSettings>
+  | BaseQuestion<"statement", StatementSettings>
+  | BaseQuestion<"date", DateSettings>
+  | BaseQuestion<"phone", PhoneSettings>
+  | BaseQuestion<"website", WebsiteSettings>
+  | BaseQuestion<"legal", LegalSettings>;
 
 export type AnswerValue = string | number | boolean | string[] | null;
 export type Answers = Record<string, AnswerValue>;

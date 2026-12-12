@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useReducer, type ComponentType } from "react";
+import { useEffect, useMemo, useReducer, useRef, type ComponentType } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   AlertCircle,
@@ -8,12 +8,15 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
+  ExternalLink,
   Loader2,
   RotateCcw,
 } from "lucide-react";
 import type { PublicForm } from "@/shared/types/api";
 import type { AnswerValue, Question } from "@/shared/types/question";
 import { ApiError, apiFetch } from "@/shared/lib/api";
+import { resolveNextStep, resolveRecallText } from "@/shared/lib/logic";
+import { getThemeCssVars } from "@/shared/lib/themes";
 import { validateAnswer } from "@/shared/lib/validation";
 import { questionRegistry, type QuestionDefinition } from "@/question-types/registry";
 import type { RespondentInputProps } from "@/question-types/RespondentInputs";
@@ -40,9 +43,55 @@ export function FormRunner({
     createInitialRunnerState
   );
   const reduceMotion = useReducedMotion();
+  const startedAtRef = useRef<string | null>(null);
+  const trackedStartRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    startedAtRef.current = new Date().toISOString();
+  }, []);
 
   const questions = form.questions;
   const currentQuestion = questions[state.index];
+  const display = form.settings?.display;
+  const showProgressBar = display?.showProgressBar ?? true;
+  const showQuestionNumber = display?.showQuestionNumber ?? true;
+  const showLetters = display?.showLetters ?? true;
+  const showNavigationArrows = display?.showNavigationArrows ?? true;
+  const showRequiredAsterisk = display?.showRequiredAsterisk ?? true;
+
+  const hiddenFields = useMemo(() => {
+    if (mode !== "live" || typeof window === "undefined") return {};
+    const params = new URLSearchParams(window.location.search);
+    const out: Record<string, string> = {};
+    const allowed = new Set(form.settings?.hiddenFields || []);
+    params.forEach((v, k) => {
+      if (allowed.has(k) || k.startsWith("utm_")) {
+        out[k] = v;
+      }
+    });
+    return out;
+  }, [mode, form.settings?.hiddenFields]);
+
+  const themeVars = useMemo(() => getThemeCssVars(form.theme), [form.theme]);
+
+  useEffect(() => {
+    if (mode !== "live" || !form.slug) return;
+    apiFetch(`/public/forms/${form.slug}/events`, {
+      method: "POST",
+      body: JSON.stringify({ event: "view" }),
+    }).catch(() => {});
+  }, [mode, form.slug]);
+
+  useEffect(() => {
+    if (mode !== "live" || !form.slug || trackedStartRef.current) return;
+    if (state.status === "question" && Object.keys(state.answers).length > 0) {
+      trackedStartRef.current = true;
+      apiFetch(`/public/forms/${form.slug}/events`, {
+        method: "POST",
+        body: JSON.stringify({ event: "start" }),
+      }).catch(() => {});
+    }
+  }, [mode, form.slug, state.status, state.answers]);
 
   // In preview mode, sync active question when creator clicks a question in the builder
   useEffect(() => {
@@ -68,13 +117,19 @@ export function FormRunner({
 
     const err = validateAnswer(currentQuestion, currentVal);
     if (err) {
-      dispatch({ type: "NEXT", questions });
+      dispatch({ type: "SET_ERROR", message: err });
       return;
     }
 
-    const isLast = state.index === questions.length - 1;
-    if (!isLast) {
-      dispatch({ type: "NEXT", questions });
+    const nextStep = resolveNextStep(
+      state.index,
+      questions,
+      nextAnswers,
+      form.settings?.logic || []
+    );
+
+    if (nextStep.type === "question") {
+      dispatch({ type: "NEXT", questions, targetIndex: nextStep.index });
       return;
     }
 
@@ -83,11 +138,23 @@ export function FormRunner({
       return;
     }
 
+    const visitedIds = Array.from(
+      new Set([
+        ...state.history.map((i) => questions[i]?.id).filter(Boolean),
+        currentQuestion.id,
+      ])
+    ) as string[];
+
     dispatch({ type: "SUBMIT_START" });
     try {
       await apiFetch(`/public/forms/${form.slug}/responses`, {
         method: "POST",
-        body: JSON.stringify({ answers: nextAnswers }),
+        body: JSON.stringify({
+          answers: nextAnswers,
+          hidden_fields: hiddenFields,
+          started_at: startedAtRef.current,
+          visited_question_ids: visitedIds,
+        }),
       });
       dispatch({ type: "SUBMIT_OK" });
     } catch (error) {
@@ -146,7 +213,7 @@ export function FormRunner({
   return (
     <div
       className="relative flex min-h-full w-full flex-col justify-between overflow-hidden bg-[var(--resp-bg)] text-[var(--resp-ink)]"
-      style={{ minHeight: mode === "live" ? "100dvh" : "100%" }}
+      style={{ ...themeVars, minHeight: mode === "live" ? "100dvh" : "100%" }}
       onKeyDown={(e) => {
         const tag = (e.target as HTMLElement)?.tagName;
         if (state.status === "welcome" && e.key === "Enter") {
@@ -177,21 +244,25 @@ export function FormRunner({
       />
 
       {/* Top progress bar */}
-      <div
-        role="progressbar"
-        aria-label="Form progress"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={progress}
-        className="relative z-10 h-1 w-full bg-white/10"
-      >
-        <motion.div
-          className="h-full bg-white"
-          initial={false}
-          animate={{ width: `${progress}%` }}
-          transition={{ duration: reduceMotion ? 0.01 : 0.25, ease: "easeOut" }}
-        />
-      </div>
+      {showProgressBar ? (
+        <div
+          role="progressbar"
+          aria-label="Form progress"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={progress}
+          className="relative z-10 h-1 w-full bg-[var(--resp-surface)]"
+        >
+          <motion.div
+            className="h-full bg-[var(--resp-btn-bg)]"
+            initial={false}
+            animate={{ width: `${progress}%` }}
+            transition={{ duration: reduceMotion ? 0.01 : 0.25, ease: "easeOut" }}
+          />
+        </div>
+      ) : (
+        <div className="h-1" />
+      )}
 
       {/* Main centered content */}
       <div className="relative z-10 mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-6 py-12 sm:px-10">
@@ -208,18 +279,33 @@ export function FormRunner({
               className="space-y-6"
             >
               <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-                {form.settings?.welcome?.title || form.title}
+                {resolveRecallText(
+                  form.settings?.welcome?.title || form.title,
+                  questions,
+                  state.answers,
+                  hiddenFields
+                )}
               </h1>
               {form.settings?.welcome?.description && (
                 <p className="text-lg text-[var(--resp-muted)]">
-                  {form.settings.welcome.description}
+                  {resolveRecallText(
+                    form.settings.welcome.description,
+                    questions,
+                    state.answers,
+                    hiddenFields
+                  )}
                 </p>
               )}
               <div className="flex items-center gap-4 pt-2">
                 <button
                   type="button"
                   onClick={() => dispatch({ type: "START" })}
-                  className="inline-flex items-center gap-2 rounded-md bg-white px-6 py-3 text-base font-semibold text-[#191919] transition-transform hover:scale-[1.02] active:scale-[0.98]"
+                  style={{
+                    backgroundColor: "var(--resp-btn-bg)",
+                    color: "var(--resp-btn-ink)",
+                    borderRadius: "var(--resp-radius)",
+                  }}
+                  className="inline-flex items-center gap-2 px-6 py-3 text-base font-semibold transition-transform hover:scale-[1.02] active:scale-[0.98]"
                 >
                   Start
                   <ArrowRight className="h-4 w-4" />
@@ -249,26 +335,40 @@ export function FormRunner({
                 className="space-y-6"
               >
                 <div className="space-y-2">
-                  <div className="flex items-center gap-2 text-sm font-medium text-[var(--resp-muted)]">
-                    <span className="inline-flex items-center gap-1 text-[var(--resp-ink)]">
-                      {state.index + 1}
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </span>
-                    {currentQuestion.required && (
-                      <span className="text-rose-400" title="Required">
-                        *
-                      </span>
-                    )}
-                  </div>
+                  {(showQuestionNumber || (currentQuestion.required && showRequiredAsterisk)) && (
+                    <div className="flex items-center gap-2 text-sm font-medium text-[var(--resp-muted)]">
+                      {showQuestionNumber && (
+                        <span className="inline-flex items-center gap-1 text-[var(--resp-ink)]">
+                          {state.index + 1}
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </span>
+                      )}
+                      {currentQuestion.required && showRequiredAsterisk && (
+                        <span className="text-rose-400" title="Required">
+                          *
+                        </span>
+                      )}
+                    </div>
+                  )}
                   <h2
                     id={`q-title-${currentQuestion.id}`}
                     className="text-2xl font-medium leading-snug tracking-tight sm:text-3xl"
                   >
-                    {currentQuestion.title || "Untitled question"}
+                    {resolveRecallText(
+                      currentQuestion.title || "Untitled question",
+                      questions,
+                      state.answers,
+                      hiddenFields
+                    )}
                   </h2>
                   {currentQuestion.description && (
                     <p className="text-base text-[var(--resp-muted)]">
-                      {currentQuestion.description}
+                      {resolveRecallText(
+                        currentQuestion.description,
+                        questions,
+                        state.answers,
+                        hiddenFields
+                      )}
                     </p>
                   )}
                 </div>
@@ -292,6 +392,7 @@ export function FormRunner({
                           void handleAdvanceOrSubmit(overrideVal)
                         }
                         autoFocus={mode === "live"}
+                        showLetters={showLetters}
                       />
                     );
                   })()}
@@ -313,12 +414,22 @@ export function FormRunner({
                     type="button"
                     disabled={state.status === "submitting"}
                     onClick={() => void handleAdvanceOrSubmit()}
-                    className="inline-flex items-center gap-2 rounded-md bg-white px-5 py-2.5 text-sm font-semibold text-[#191919] transition-all hover:bg-white/90 disabled:opacity-60"
+                    style={{
+                      backgroundColor: "var(--resp-btn-bg)",
+                      color: "var(--resp-btn-ink)",
+                      borderRadius: "var(--resp-radius)",
+                    }}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold transition-all hover:opacity-90 disabled:opacity-60"
                   >
                     {state.status === "submitting" ? (
                       <>
                         <Loader2 className="h-4 w-4 animate-spin" />
                         Submitting...
+                      </>
+                    ) : currentQuestion.type === "statement" ? (
+                      <>
+                        {currentQuestion.settings.buttonText || "Continue"}
+                        <ArrowRight className="h-4 w-4" />
                       </>
                     ) : state.index === questions.length - 1 ? (
                       <>
@@ -356,12 +467,35 @@ export function FormRunner({
                 <Check className="h-6 w-6" />
               </div>
               <h2 className="text-3xl font-semibold tracking-tight">
-                {form.settings?.thankYou?.title || "Thank you for your response!"}
+                {resolveRecallText(
+                  form.settings?.thankYou?.title || "Thank you for your response!",
+                  questions,
+                  state.answers,
+                  hiddenFields
+                )}
               </h2>
               <p className="text-lg text-[var(--resp-muted)]">
-                {form.settings?.thankYou?.description ||
-                  "Your submission has been recorded."}
+                {resolveRecallText(
+                  form.settings?.thankYou?.description || "Your submission has been recorded.",
+                  questions,
+                  state.answers,
+                  hiddenFields
+                )}
               </p>
+              {form.settings?.thankYou?.redirectUrl && mode === "live" && (
+                <a
+                  href={form.settings.thankYou.redirectUrl}
+                  style={{
+                    backgroundColor: "var(--resp-btn-bg)",
+                    color: "var(--resp-btn-ink)",
+                    borderRadius: "var(--resp-radius)",
+                  }}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold"
+                >
+                  {form.settings.thankYou.buttonText || "Continue"}
+                  <ExternalLink className="h-4 w-4" />
+                </a>
+              )}
               {mode === "preview" && (
                 <button
                   type="button"
@@ -382,12 +516,12 @@ export function FormRunner({
         <span className="text-xs font-medium text-[var(--resp-muted)]">
           Powered by <span className="text-[var(--resp-ink)]">Feelform</span>
         </span>
-        {state.status === "question" && (
+        {state.status === "question" && showNavigationArrows && (
           <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={() => dispatch({ type: "PREV" })}
-              disabled={state.index === 0}
+              disabled={state.history.length === 0 && state.index === 0}
               aria-label="Previous question"
               className="rounded-l-md border border-[var(--resp-border)] bg-[var(--resp-surface)] p-2 text-[var(--resp-ink)] hover:bg-[var(--resp-surface-hover)] disabled:opacity-35"
             >

@@ -4,10 +4,16 @@ import { Plus, Trash2 } from "lucide-react";
 import type {
   Choice,
   DropdownSettings,
+  LegalSettings,
+  LongTextSettings,
   MultipleChoiceSettings,
+  NpsSettings,
   NumberSettings,
+  OpinionScaleSettings,
   Question,
   RatingSettings,
+  ShortTextSettings,
+  StatementSettings,
 } from "@/shared/types/question";
 import { newId } from "@/shared/lib/utils";
 
@@ -79,22 +85,65 @@ function ChoicesEditor({
 }
 
 export function PlaceholderSettings<
-  Q extends Extract<Question, { type: "short_text" | "long_text" | "email" }>,
+  Q extends Extract<Question, { type: "short_text" | "long_text" | "email" | "date" | "phone" | "website" }>,
 >({ question, onChange }: BuilderSettingsProps<Q>) {
+  const isText = question.type === "short_text" || question.type === "long_text";
+  const textSettings = question.settings as ShortTextSettings | LongTextSettings;
   return (
-    <div>
-      <label className="mb-1 block text-xs font-medium text-[var(--ink-secondary)]">
-        Placeholder text
-      </label>
-      <input
-        type="text"
-        value={question.settings.placeholder || ""}
-        onChange={(e) =>
-          onChange({ ...question.settings, placeholder: e.target.value })
-        }
-        placeholder="Type your answer here..."
-        className="w-full rounded-md border border-[var(--border-subtle)] bg-white px-2.5 py-1.5 text-sm focus:border-[var(--ink-primary)] focus:outline-none"
-      />
+    <div className="space-y-3">
+      <div>
+        <label className="mb-1 block text-xs font-medium text-[var(--ink-secondary)]">
+          Placeholder text
+        </label>
+        <input
+          type="text"
+          value={question.settings.placeholder || ""}
+          onChange={(e) =>
+            onChange({ ...question.settings, placeholder: e.target.value } as Q["settings"])
+          }
+          placeholder="Type your answer here..."
+          className="w-full rounded-md border border-[var(--border-subtle)] bg-white px-2.5 py-1.5 text-sm focus:border-[var(--ink-primary)] focus:outline-none"
+        />
+      </div>
+      {isText && (
+        <>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-[var(--ink-secondary)]">
+              Max characters
+            </label>
+            <input
+              type="number"
+              min={1}
+              value={textSettings.maxLength ?? ""}
+              onChange={(e) =>
+                onChange({
+                  ...question.settings,
+                  maxLength: e.target.value === "" ? undefined : Math.max(1, Number(e.target.value)),
+                } as Q["settings"])
+              }
+              placeholder="No limit"
+              className="w-full rounded-md border border-[var(--border-subtle)] bg-white px-2.5 py-1.5 text-sm"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-[var(--ink-secondary)]">
+              Regex validation (optional)
+            </label>
+            <input
+              type="text"
+              value={textSettings.regexPattern || ""}
+              onChange={(e) =>
+                onChange({
+                  ...question.settings,
+                  regexPattern: e.target.value || undefined,
+                } as Q["settings"])
+              }
+              placeholder="e.g. ^[A-Z]{2}-\d{4}$"
+              className="w-full rounded-md border border-[var(--border-subtle)] bg-white px-2.5 py-1.5 font-mono text-xs"
+            />
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -238,6 +287,158 @@ export function RatingBuilderSettings({
             </button>
           ))}
         </div>
+      </div>
+    </div>
+  );
+}
+
+export function OpinionScaleBuilderSettings({
+  question,
+  onChange,
+}: BuilderSettingsProps<Extract<Question, { type: "opinion_scale" }>>) {
+  const settings = question.settings as OpinionScaleSettings;
+  return (
+    <div className="space-y-3">
+      <div>
+        <label className="mb-1 block text-xs font-medium text-[var(--ink-secondary)]">
+          Steps ({settings.steps || 10})
+        </label>
+        <input
+          type="range"
+          min={5}
+          max={11}
+          value={settings.steps || 10}
+          onChange={(e) => onChange({ ...settings, steps: Number(e.target.value) })}
+          className="w-full accent-[var(--accent-primary)]"
+        />
+      </div>
+      <label className="flex items-center justify-between text-sm">
+        <span className="text-[var(--ink-secondary)]">Start scale at 0</span>
+        <input
+          type="checkbox"
+          checked={Boolean(settings.startAtZero)}
+          onChange={(e) => onChange({ ...settings, startAtZero: e.target.checked })}
+          className="h-4 w-4 accent-[var(--accent-primary)]"
+        />
+      </label>
+      <div>
+        <label className="mb-1 block text-xs font-medium text-[var(--ink-secondary)]">
+          Left label
+        </label>
+        <input
+          type="text"
+          value={settings.leftLabel || ""}
+          onChange={(e) => onChange({ ...settings, leftLabel: e.target.value })}
+          className="w-full rounded-md border border-[var(--border-subtle)] bg-white px-2.5 py-1.5 text-sm"
+        />
+      </div>
+      <div>
+        <label className="mb-1 block text-xs font-medium text-[var(--ink-secondary)]">
+          Center label
+        </label>
+        <input
+          type="text"
+          value={settings.centerLabel || ""}
+          onChange={(e) => onChange({ ...settings, centerLabel: e.target.value })}
+          className="w-full rounded-md border border-[var(--border-subtle)] bg-white px-2.5 py-1.5 text-sm"
+        />
+      </div>
+      <div>
+        <label className="mb-1 block text-xs font-medium text-[var(--ink-secondary)]">
+          Right label
+        </label>
+        <input
+          type="text"
+          value={settings.rightLabel || ""}
+          onChange={(e) => onChange({ ...settings, rightLabel: e.target.value })}
+          className="w-full rounded-md border border-[var(--border-subtle)] bg-white px-2.5 py-1.5 text-sm"
+        />
+      </div>
+    </div>
+  );
+}
+
+export function NpsBuilderSettings({
+  question,
+  onChange,
+}: BuilderSettingsProps<Extract<Question, { type: "nps" }>>) {
+  const settings = question.settings as NpsSettings;
+  return (
+    <div className="space-y-3">
+      <div>
+        <label className="mb-1 block text-xs font-medium text-[var(--ink-secondary)]">
+          Left label (0)
+        </label>
+        <input
+          type="text"
+          value={settings.leftLabel || ""}
+          onChange={(e) => onChange({ ...settings, leftLabel: e.target.value })}
+          className="w-full rounded-md border border-[var(--border-subtle)] bg-white px-2.5 py-1.5 text-sm"
+        />
+      </div>
+      <div>
+        <label className="mb-1 block text-xs font-medium text-[var(--ink-secondary)]">
+          Right label (10)
+        </label>
+        <input
+          type="text"
+          value={settings.rightLabel || ""}
+          onChange={(e) => onChange({ ...settings, rightLabel: e.target.value })}
+          className="w-full rounded-md border border-[var(--border-subtle)] bg-white px-2.5 py-1.5 text-sm"
+        />
+      </div>
+    </div>
+  );
+}
+
+export function StatementBuilderSettings({
+  question,
+  onChange,
+}: BuilderSettingsProps<Extract<Question, { type: "statement" }>>) {
+  const settings = question.settings as StatementSettings;
+  return (
+    <div>
+      <label className="mb-1 block text-xs font-medium text-[var(--ink-secondary)]">
+        Button label
+      </label>
+      <input
+        type="text"
+        value={settings.buttonText || "Continue"}
+        onChange={(e) => onChange({ ...settings, buttonText: e.target.value })}
+        className="w-full rounded-md border border-[var(--border-subtle)] bg-white px-2.5 py-1.5 text-sm"
+      />
+    </div>
+  );
+}
+
+export function LegalBuilderSettings({
+  question,
+  onChange,
+}: BuilderSettingsProps<Extract<Question, { type: "legal" }>>) {
+  const settings = question.settings as LegalSettings;
+  return (
+    <div className="space-y-3">
+      <div>
+        <label className="mb-1 block text-xs font-medium text-[var(--ink-secondary)]">
+          Accept label
+        </label>
+        <input
+          type="text"
+          value={settings.acceptLabel || "I accept"}
+          onChange={(e) => onChange({ ...settings, acceptLabel: e.target.value })}
+          className="w-full rounded-md border border-[var(--border-subtle)] bg-white px-2.5 py-1.5 text-sm"
+        />
+      </div>
+      <div>
+        <label className="mb-1 block text-xs font-medium text-[var(--ink-secondary)]">
+          Decline label
+        </label>
+        <input
+          type="text"
+          value={settings.declineLabel || "I don't accept"}
+          onChange={(e) => onChange({ ...settings, declineLabel: e.target.value })}
+          className="w-full rounded-md border border-[var(--border-subtle)] bg-white px-2.5 py-1.5 text-sm"
+        />
       </div>
     </div>
   );

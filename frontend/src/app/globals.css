@@ -1,13 +1,14 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg-canvas: #f7f7f5;
+  --bg-canvas: #fafafa;
   --bg-surface: #ffffff;
-  --bg-subtle: #f0efea;
+  --bg-subtle: #f2f2f2;
   --ink-primary: #191919;
   --ink-secondary: #5c5c58;
-  --ink-muted: #8c8c86;
-  --border-subtle: #e5e4df;
+  --ink-muted: #847e85;
+  --border-subtle: #e8e8e8;
   --accent-primary: #0445af;
   --accent-soft: #ebf1fc;
 
@@ -21,6 +22,19 @@
   --resp-border: rgba(255, 255, 255, 0.28);
 }
 
+html.dark {
+  --bg-canvas: #141218;
+  --bg-surface: #1d1a23;
+  --bg-subtle: #292431;
+  --ink-primary: #f5f3f7;
+  --ink-secondary: #b5b0be;
+  --ink-muted: #8b8494;
+  --border-subtle: rgba(255, 255, 255, 0.11);
+  --accent-primary: #c98fe6;
+  --accent-soft: rgba(185, 109, 213, 0.16);
+  color-scheme: dark;
+}
+
 @theme inline {
   --font-sans: var(--font-inter), system-ui, -apple-system, sans-serif;
   --font-serif: var(--font-serif), Georgia, serif;
@@ -30,4 +44,47 @@ body {
   background-color: var(--bg-canvas);
   color: var(--ink-primary);
   font-family: var(--font-sans);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Smooth dark-mode adaptation for surface cards, headers, and inputs */
+html.dark .dark-adapt-root header,
+html.dark .dark-adapt-root aside,
+html.dark .dark-adapt-root .bg-white {
+  background-color: var(--bg-surface) !important;
+  color: var(--ink-primary);
+}
+
+html.dark .dark-adapt-root input,
+html.dark .dark-adapt-root textarea,
+html.dark .dark-adapt-root select {
+  background-color: var(--bg-subtle);
+  color: var(--ink-primary);
+  border-color: var(--border-subtle);
+}
+
+html.dark .dark-adapt-root,
+html.dark .dark-adapt-root .bg-\[\#fafafa\] {
+  background-color: var(--bg-canvas) !important;
+}
+
+html.dark .dark-adapt-root .bg-\[\#f2f2f2\],
+html.dark .dark-adapt-root .bg-\[\#f5f5f5\] {
+  background-color: var(--bg-subtle) !important;
+}
+
+html.dark .dark-adapt-root .border-\[\#e8e8e8\],
+html.dark .dark-adapt-root .border-\[\#e2e2e4\] {
+  border-color: var(--border-subtle) !important;
+}
+
+html.dark .dark-adapt-root .text-\[\#191919\],
+html.dark .dark-adapt-root .text-\[\#3f3f3f\] {
+  color: var(--ink-primary) !important;
+}
+
+html.dark .dark-adapt-root .text-\[\#6f6f6f\],
+html.dark .dark-adapt-root .text-\[\#4c4c4c\],
+html.dark .dark-adapt-root .text-\[\#847e85\] {
+  color: var(--ink-secondary) !important;
 }

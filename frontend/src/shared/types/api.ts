@@ -1,5 +1,38 @@
 import type { AnswerValue, Question, QuestionType } from "./question";
 
+export interface FormTheme {
+  presetId?: string;
+  backgroundColor?: string;
+  textColor?: string;
+  mutedColor?: string;
+  buttonColor?: string;
+  buttonTextColor?: string;
+  fontFamily?: "sans" | "serif" | "mono";
+  cornerRadius?: "sharp" | "rounded" | "pill";
+}
+
+export type LogicOperator =
+  | "equals"
+  | "not_equals"
+  | "contains"
+  | "gt"
+  | "lt"
+  | "is_answered";
+
+export interface LogicRule {
+  id: string;
+  sourceQuestionId: string;
+  operator: LogicOperator;
+  value: string;
+  target: string; // questionId or "__thank_you__"
+}
+
+export interface WebhookConfig {
+  id: string;
+  url: string;
+  enabled: boolean;
+}
+
 export interface FormSettings {
   welcome?: {
     enabled: boolean;
@@ -9,6 +42,28 @@ export interface FormSettings {
   thankYou?: {
     title: string;
     description: string;
+    redirectUrl?: string;
+    buttonText?: string;
+  };
+  display?: {
+    showProgressBar?: boolean;
+    showQuestionNumber?: boolean;
+    showLetters?: boolean;
+    showNavigationArrows?: boolean;
+    showRequiredAsterisk?: boolean;
+  };
+  access?: {
+    isOpen?: boolean;
+    closeAt?: string;
+    responseLimit?: number | null;
+    closedMessage?: string;
+  };
+  hiddenFields?: string[];
+  logic?: LogicRule[];
+  webhooks?: WebhookConfig[];
+  analytics?: {
+    views?: number;
+    starts?: number;
   };
 }
 
@@ -29,7 +84,7 @@ export interface FormDetail {
   title: string;
   slug: string | null;
   status: "draft" | "published";
-  theme: Record<string, unknown>;
+  theme: FormTheme;
   settings: FormSettings;
   questions: Question[];
   created_at: string;
@@ -46,7 +101,7 @@ export interface PublishResult {
 export interface PublicForm {
   slug: string;
   title: string;
-  theme: Record<string, unknown>;
+  theme: FormTheme;
   settings: FormSettings;
   questions: Question[];
 }
@@ -100,6 +155,7 @@ export interface QuestionStats {
   answered: number;
   counts?: ChoiceCount[];
   average?: number | null;
+  nps_score?: number | null;
   distribution?: Record<string, number>;
   yes?: number;
   no?: number;
@@ -112,5 +168,8 @@ export interface FormStats {
   total_responses: number;
   completed: number;
   completion_rate: number;
+  views?: number;
+  starts?: number;
+  avg_completion_seconds?: number | null;
   questions: QuestionStats[];
 }

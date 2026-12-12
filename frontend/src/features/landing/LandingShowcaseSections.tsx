@@ -227,21 +227,33 @@ const TESTIMONIALS = [
     brand: "Atelier Studio",
     quote: "Atelier doubled completion rates and drove 3.6x more qualified leads.",
     metric: "2.1x completion",
+    gradient:
+      "radial-gradient(circle at 30% 0, #c0e4de 10%, #f7edfc 80%)",
+    dark: false,
   },
   {
     brand: "Veloce Ops",
     quote: "We scaled customer onboarding and cut manual intake time by 75%.",
     metric: "75% faster",
+    gradient:
+      "radial-gradient(circle farthest-corner at 26% 0%, #eeecee33 10%, #fcf0ca 84%), radial-gradient(circle farthest-corner at 100% 0%, #eeecee33 10%, #c6b8fe 87%), linear-gradient(to bottom, #eccffa, #eccffa)",
+    dark: false,
   },
   {
     brand: "Northstar Labs",
     quote: "Turning static surveys into one-question flows lifted responses overnight.",
     metric: "4.9★ UX rating",
+    gradient:
+      "radial-gradient(circle at 75% 0%, #eccffa 12%, #f7edfc 85%)",
+    dark: false,
   },
   {
     brand: "Kinetix Fit",
     quote: "Class feedback went from a chore to a 20-second mobile habit for members.",
     metric: "89% mobile finish",
+    gradient:
+      "linear-gradient(135deg, #2a222b 0%, #432352 55%, #22162b 100%)",
+    dark: true,
   },
 ];
 
@@ -269,6 +281,7 @@ const MARQUEE_ROW_2 = [
 
 export function LandingShowcaseSections() {
   const [storyIdx, setStoryIdx] = useState(0);
+  const [storyPaused, setStoryPaused] = useState(false);
   const [activeFlowStep, setActiveFlowStep] = useState(0);
 
   // Pro mouse-tracking specular reflection across the dark Apple-grade Flow section
@@ -287,6 +300,14 @@ export function LandingShowcaseSections() {
     }, 5500);
     return () => clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    if (storyPaused) return;
+    const timer = setInterval(() => {
+      setStoryIdx((prev) => (prev + 1) % TESTIMONIALS.length);
+    }, 4200);
+    return () => clearInterval(timer);
+  }, [storyPaused]);
 
   const currentFlow = FLOW_STEPS[activeFlowStep];
 
@@ -415,7 +436,7 @@ export function LandingShowcaseSections() {
               className="mt-4 text-4xl font-normal tracking-tight text-white sm:text-6xl"
               style={{ fontFamily: "var(--font-serif)" }}
             >
-              the flow begins...
+              When the form ends, the flow begins
             </h2>
           </div>
 
@@ -659,18 +680,21 @@ export function LandingShowcaseSections() {
         </div>
       </section>
 
-      {/* 4. LIGHT TESTIMONIAL CAROUSEL + INFINITE INTEGRATION MARQUEE */}
-      <section className="bg-[#F7F7F5] py-24 text-[#191919]">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+      {/* 4. TYPEFORM-EXACT EXPANDING GRADIENT CARDS + 2-ROW MARQUEE */}
+      <section className="bg-[#faf9fb] py-24 text-[#2a222b]">
+        <div className="mx-auto max-w-[1328px] px-4 sm:px-10">
           <div className="text-center">
-            <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-              Built for teams driving higher response rates
+            <h2
+              className="text-3xl font-normal tracking-tight text-[#2a222b] sm:text-5xl"
+              style={{ fontFamily: "var(--font-serif)" }}
+            >
+              Join 150,000+ businesses driving revenue with Feelform
             </h2>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               {["Calendly", "Slack", "Notion", "Stripe", "Webflow"].map((brand) => (
                 <span
                   key={brand}
-                  className="rounded-xl border border-[#E5E4DF] bg-white px-5 py-2.5 text-sm font-semibold text-[#191919] shadow-xs"
+                  className="rounded-2xl bg-[#eeecee] px-5 py-2.5 text-sm font-semibold text-[#2a222b] transition-colors hover:bg-[#e5e1e5]"
                 >
                   {brand}
                 </span>
@@ -678,89 +702,103 @@ export function LandingShowcaseSections() {
             </div>
           </div>
 
-          {/* Lavender-Glow Testimonial Cards */}
-          <div className="mt-14">
-            <div className="grid gap-5 md:grid-cols-3">
-              {[0, 1, 2].map((offset) => {
-                const item = TESTIMONIALS[(storyIdx + offset) % TESTIMONIALS.length];
+          {/* Asymmetrical Expanding Gradient Cards (Typeform .s_bs-socialproof) */}
+          <div
+            className="mt-14"
+            onMouseEnter={() => setStoryPaused(true)}
+            onMouseLeave={() => setStoryPaused(false)}
+          >
+            <div className="flex flex-col gap-5 md:flex-row">
+              {TESTIMONIALS.map((item, idx) => {
+                const isActive = idx === storyIdx;
                 return (
-                  <motion.div
-                    key={`${item.brand}-${storyIdx}`}
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.35, delay: offset * 0.06 }}
-                    className="relative flex min-h-[220px] flex-col justify-between overflow-hidden rounded-2xl border border-[#E5E4DF] bg-gradient-to-tr from-[#F4F3F6] via-white to-purple-200/60 p-7 shadow-xs"
+                  <button
+                    key={item.brand}
+                    type="button"
+                    onClick={() => setStoryIdx(idx)}
+                    style={{
+                      background: isActive ? item.gradient : "#eeecee",
+                    }}
+                    className={`group relative flex min-h-[210px] flex-col justify-between overflow-hidden rounded-[24px] p-7 text-left transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      isActive
+                        ? "md:flex-[2.15] shadow-[0_20px_50px_rgba(42,34,43,0.1)]"
+                        : "md:flex-1 hover:bg-[#eccffa]/55"
+                    } ${isActive && item.dark ? "text-white" : "text-[#2a222b]"}`}
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold uppercase tracking-wider text-[#191919]">
+                    {/* Subtle Typeform shine overlay */}
+                    <span
+                      aria-hidden
+                      className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+                      style={{
+                        background:
+                          "radial-gradient(circle at 80% 20%, rgba(255,255,255,0.45), transparent 60%)",
+                      }}
+                    />
+                    <div className="relative z-10 flex w-full items-center justify-between gap-2">
+                      <span
+                        className={`text-xs font-bold uppercase tracking-wider ${
+                          isActive && item.dark ? "text-purple-200" : "text-[#2a222b]"
+                        }`}
+                      >
                         {item.brand}
                       </span>
-                      <span className="rounded-full bg-white/80 px-2.5 py-0.5 text-[11px] font-semibold text-purple-800">
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                          isActive && item.dark
+                            ? "bg-white/15 text-purple-100"
+                            : "bg-white/80 text-[#2a222b]"
+                        }`}
+                      >
                         {item.metric}
                       </span>
                     </div>
                     <p
-                      className="mt-6 text-2xl font-normal leading-snug text-[#191919]"
-                      style={{ fontFamily: "var(--font-serif)" }}
+                      className={`relative z-10 mt-6 font-normal leading-snug transition-all duration-300 ${
+                        isActive ? "text-xl sm:text-2xl" : "text-sm sm:text-base"
+                      }`}
                     >
                       {item.quote}
                     </p>
-                  </motion.div>
+                  </button>
                 );
               })}
             </div>
 
-            <div className="mt-6 flex items-center justify-center gap-3">
-              <button
-                type="button"
-                aria-label="Previous story"
-                onClick={() =>
-                  setStoryIdx((i) => (i - 1 + TESTIMONIALS.length) % TESTIMONIALS.length)
-                }
-                className="rounded-full border border-[#E5E4DF] bg-white p-2 text-[#191919] hover:bg-[#F0EFEA]"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <div className="flex gap-1.5">
-                {TESTIMONIALS.map((t, i) => (
-                  <button
-                    key={t.brand}
-                    type="button"
-                    aria-label={`Story ${i + 1}`}
-                    onClick={() => setStoryIdx(i)}
-                    className={`h-2 rounded-full transition-all ${
-                      i === storyIdx ? "w-5 bg-[#191919]" : "w-2 bg-[#D0CFC9]"
-                    }`}
-                  />
-                ))}
-              </div>
-              <button
-                type="button"
-                aria-label="Next story"
-                onClick={() => setStoryIdx((i) => (i + 1) % TESTIMONIALS.length)}
-                className="rounded-full border border-[#E5E4DF] bg-white p-2 text-[#191919] hover:bg-[#F0EFEA]"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
+            {/* Pagination Dots */}
+            <div className="mt-6 flex items-center justify-center gap-2">
+              {TESTIMONIALS.map((t, i) => (
+                <button
+                  key={t.brand}
+                  type="button"
+                  aria-label={`Story ${i + 1}`}
+                  onClick={() => setStoryIdx(i)}
+                  className={`h-2 rounded-full transition-all duration-300 ${
+                    i === storyIdx ? "w-6 bg-[#191818]" : "w-2 bg-[#191818]/20 hover:bg-[#191818]/40"
+                  }`}
+                />
+              ))}
             </div>
           </div>
 
-          {/* Infinite Tech Stack Marquee */}
-          <div className="mt-20 overflow-hidden rounded-3xl border border-[#E5E4DF] bg-white py-14 shadow-xs">
-            <h3 className="text-center text-2xl font-semibold tracking-tight sm:text-3xl">
-              Integrate with your tech stack
+          {/* Typeform-Exact 2-Row Opposite-Direction Integration Marquee */}
+          <div className="mt-20 overflow-hidden rounded-[40px] border border-[#e5e1e5] bg-white py-16 sm:rounded-[80px]">
+            <h3
+              className="px-4 text-center text-3xl font-normal tracking-tight text-[#2a222b] sm:text-4xl"
+              style={{ fontFamily: "var(--font-serif)" }}
+            >
+              Sync data directly into your tech stack
             </h3>
 
-            <div className="mt-8 space-y-3 overflow-hidden">
+            <div className="mt-10 space-y-4 overflow-hidden">
               <motion.div
                 animate={{ x: ["0%", "-50%"] }}
-                transition={{ duration: 24, repeat: Infinity, ease: "linear" }}
-                className="flex w-max gap-3"
+                transition={{ duration: 36, repeat: Infinity, ease: "linear" }}
+                className="flex w-max gap-4 hover:[animation-play-state:paused]"
               >
                 {[...MARQUEE_ROW_1, ...MARQUEE_ROW_1].map((tool, i) => (
                   <span
                     key={`${tool}-${i}`}
-                    className="rounded-xl border border-[#E5E4DF] bg-[#F7F7F5] px-7 py-3.5 text-sm font-semibold text-[#191919]"
+                    className="flex h-[80px] w-[200px] shrink-0 items-center justify-center rounded-[24px] bg-[#faf9fb] px-8 py-4 text-sm font-semibold text-[#2a222b] transition-all duration-300 hover:rounded-[32px] hover:bg-[#e5e1e5]"
                   >
                     {tool}
                   </span>
@@ -769,13 +807,13 @@ export function LandingShowcaseSections() {
 
               <motion.div
                 animate={{ x: ["-50%", "0%"] }}
-                transition={{ duration: 28, repeat: Infinity, ease: "linear" }}
-                className="flex w-max gap-3"
+                transition={{ duration: 40, repeat: Infinity, ease: "linear" }}
+                className="flex w-max gap-4"
               >
                 {[...MARQUEE_ROW_2, ...MARQUEE_ROW_2].map((tool, i) => (
                   <span
                     key={`${tool}-r2-${i}`}
-                    className="rounded-xl border border-[#E5E4DF] bg-[#F7F7F5] px-7 py-3.5 text-sm font-semibold text-[#191919]"
+                    className="flex h-[80px] w-[200px] shrink-0 items-center justify-center rounded-[24px] bg-[#faf9fb] px-8 py-4 text-sm font-semibold text-[#2a222b] transition-all duration-300 hover:rounded-[32px] hover:bg-[#e5e1e5]"
                   >
                     {tool}
                   </span>
@@ -783,10 +821,10 @@ export function LandingShowcaseSections() {
               </motion.div>
             </div>
 
-            <div className="mt-8 text-center">
+            <div className="mt-10 text-center">
               <Link
                 href="/forms"
-                className="inline-flex items-center gap-2 rounded-lg border border-[#191919]/25 px-5 py-2.5 text-xs font-semibold text-[#191919] transition-colors hover:bg-[#F7F7F5]"
+                className="inline-flex items-center gap-2 rounded-lg border border-[#2a222b]/25 px-5 py-2.5 text-xs font-semibold text-[#2a222b] transition-all duration-200 hover:rounded-2xl hover:bg-[#faf9fb]"
               >
                 Open Creator Workspace
               </Link>

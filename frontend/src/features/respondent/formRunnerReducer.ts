@@ -6,6 +6,7 @@ export type RunnerStatus = "welcome" | "question" | "submitting" | "done";
 export interface RunnerState {
   status: RunnerStatus;
   index: number;
+  history: number[];
   direction: 1 | -1;
   answers: Answers;
   error: string | null;
@@ -15,7 +16,8 @@ export interface RunnerState {
 export type RunnerAction =
   | { type: "START" }
   | { type: "SET_ANSWER"; questionId: string; value: AnswerValue }
-  | { type: "NEXT"; questions: Question[] }
+  | { type: "NEXT"; questions: Question[]; targetIndex?: number }
+  | { type: "SET_ERROR"; message: string }
   | { type: "PREV" }
   | { type: "GO_TO"; index: number }
   | { type: "SUBMIT_START" }
@@ -27,6 +29,7 @@ export function createInitialRunnerState(hasWelcome: boolean): RunnerState {
   return {
     status: hasWelcome ? "welcome" : "question",
     index: 0,
+    history: [],
     direction: 1,
     answers: {},
     error: null,
@@ -44,6 +47,7 @@ export function formRunnerReducer(
         ...state,
         status: "question",
         index: 0,
+        history: [],
         direction: 1,
         error: null,
         submitError: null,
@@ -60,6 +64,12 @@ export function formRunnerReducer(
         submitError: null,
       };
 
+    case "SET_ERROR":
+      return {
+        ...state,
+        error: action.message,
+      };
+
     case "NEXT": {
       const current = action.questions[state.index];
       if (!current) return state;
@@ -70,19 +80,33 @@ export function formRunnerReducer(
         return { ...state, error: err };
       }
 
-      if (state.index >= action.questions.length - 1) {
+      const nextIdx =
+        action.targetIndex !== undefined ? action.targetIndex : state.index + 1;
+      if (nextIdx < 0 || nextIdx >= action.questions.length) {
         return state;
       }
 
       return {
         ...state,
-        index: state.index + 1,
+        history: [...state.history, state.index],
+        index: nextIdx,
         direction: 1,
         error: null,
       };
     }
 
     case "PREV": {
+      if (state.history.length > 0) {
+        const prevIdx = state.history[state.history.length - 1];
+        return {
+          ...state,
+          history: state.history.slice(0, -1),
+          index: prevIdx,
+          direction: -1,
+          error: null,
+          submitError: null,
+        };
+      }
       if (state.index <= 0) return state;
       return {
         ...state,

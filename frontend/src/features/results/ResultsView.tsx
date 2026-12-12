@@ -2,19 +2,21 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
   Download,
+  FlaskConical,
   Loader2,
   Sparkles,
   Star,
   X,
 } from "lucide-react";
 import { API_BASE_URL, apiFetch } from "@/shared/lib/api";
+import { ThemeToggle } from "@/shared/ui/ThemeToggle";
 import type {
   FormDetail,
   FormStats,
@@ -65,16 +67,25 @@ function QuestionSummaryCard({ stat }: { stat: QuestionStats }) {
             </div>
           )}
 
-        {stat.type === "rating" && (
+        {(stat.type === "rating" || stat.type === "opinion_scale" || stat.type === "nps") && (
           <div className="space-y-3">
-            <div className="flex items-center gap-2">
-              <Star className="h-5 w-5 fill-amber-400 text-amber-400" />
-              <span className="text-2xl font-bold">
-                {stat.average !== null && stat.average !== undefined
-                  ? stat.average
-                  : "—"}
-              </span>
-              <span className="text-xs text-[var(--ink-secondary)]">average</span>
+            <div className="flex flex-wrap items-center gap-4">
+              <div className="flex items-center gap-2">
+                {stat.type === "rating" && (
+                  <Star className="h-5 w-5 fill-amber-400 text-amber-400" />
+                )}
+                <span className="text-2xl font-bold">
+                  {stat.average !== null && stat.average !== undefined
+                    ? stat.average
+                    : "—"}
+                </span>
+                <span className="text-xs text-[var(--ink-secondary)]">average</span>
+              </div>
+              {stat.type === "nps" && stat.nps_score !== undefined && stat.nps_score !== null && (
+                <div className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+                  NPS Score: {stat.nps_score}
+                </div>
+              )}
             </div>
             {stat.distribution && (
               <div className="space-y-1.5">
@@ -82,7 +93,7 @@ function QuestionSummaryCard({ stat }: { stat: QuestionStats }) {
                   const pct = stat.answered ? Math.round((cnt / stat.answered) * 100) : 0;
                   return (
                     <div key={score} className="flex items-center gap-2 text-xs">
-                      <span className="w-4 font-medium">{score}</span>
+                      <span className="w-5 font-medium">{score}</span>
                       <div className="h-2 flex-1 overflow-hidden rounded-full bg-[var(--bg-subtle)]">
                         <div
                           className="h-full rounded-full bg-amber-400"
@@ -100,14 +111,18 @@ function QuestionSummaryCard({ stat }: { stat: QuestionStats }) {
           </div>
         )}
 
-        {stat.type === "yes_no" && (
+        {(stat.type === "yes_no" || stat.type === "legal") && (
           <div className="grid grid-cols-2 gap-3">
             <div className="rounded-lg bg-[var(--bg-subtle)] p-3">
-              <div className="text-xs text-[var(--ink-secondary)]">Yes</div>
+              <div className="text-xs text-[var(--ink-secondary)]">
+                {stat.type === "legal" ? "Accepted" : "Yes"}
+              </div>
               <div className="mt-1 text-xl font-bold">{stat.yes ?? 0}</div>
             </div>
             <div className="rounded-lg bg-[var(--bg-subtle)] p-3">
-              <div className="text-xs text-[var(--ink-secondary)]">No</div>
+              <div className="text-xs text-[var(--ink-secondary)]">
+                {stat.type === "legal" ? "Declined" : "No"}
+              </div>
               <div className="mt-1 text-xl font-bold">{stat.no ?? 0}</div>
             </div>
           </div>
@@ -132,7 +147,10 @@ function QuestionSummaryCard({ stat }: { stat: QuestionStats }) {
 
         {(stat.type === "short_text" ||
           stat.type === "long_text" ||
-          stat.type === "email") && (
+          stat.type === "email" ||
+          stat.type === "date" ||
+          stat.type === "phone" ||
+          stat.type === "website") && (
           <ul className="space-y-1.5">
             {stat.samples && stat.samples.length > 0 ? (
               stat.samples.map((s, i) => (
@@ -154,6 +172,7 @@ function QuestionSummaryCard({ stat }: { stat: QuestionStats }) {
 }
 
 export function ResultsView({ formId }: { formId: string }) {
+  const queryClient = useQueryClient();
   const [tab, setTab] = useState<"summary" | "responses">("summary");
   const [page, setPage] = useState(1);
   const [selectedResponseId, setSelectedResponseId] = useState<string | null>(null);
@@ -200,7 +219,7 @@ export function ResultsView({ formId }: { formId: string }) {
   const firstQuestion = form?.questions[0];
 
   return (
-    <div className="min-h-screen bg-[var(--bg-canvas)]">
+    <div className="dark-adapt-root min-h-screen bg-[var(--bg-canvas)]">
       {/* Header */}
       <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-[var(--border-subtle)] bg-white px-4">
         <div className="flex items-center gap-3">
@@ -228,28 +247,54 @@ export function ResultsView({ formId }: { formId: string }) {
           </span>
         </nav>
 
-        <a
-          href={`${API_BASE_URL}/api/forms/${formId}/responses/export.csv`}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-white px-3 py-1.5 text-xs font-medium hover:bg-[var(--bg-subtle)]"
-        >
-          <Download className="h-3.5 w-3.5" />
-          Export CSV
-        </a>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <button
+            type="button"
+            onClick={async () => {
+              try {
+                await apiFetch(`/forms/${formId}/test-response`, { method: "POST" });
+                await queryClient.invalidateQueries({ queryKey: ["stats", formId] });
+                await queryClient.invalidateQueries({ queryKey: ["responses", formId] });
+                toast.success("Test response generated");
+              } catch (err) {
+                toast.error(err instanceof Error ? err.message : "Failed to generate test response");
+              }
+            }}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-white px-3 py-1.5 text-xs font-medium hover:bg-[var(--bg-subtle)]"
+          >
+            <FlaskConical className="h-3.5 w-3.5" />
+            Generate test response
+          </button>
+          <a
+            href={`${API_BASE_URL}/api/forms/${formId}/responses/export.csv`}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-white px-3 py-1.5 text-xs font-medium hover:bg-[var(--bg-subtle)]"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Export CSV
+          </a>
+        </div>
       </header>
 
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
         {/* Top Metrics */}
         {stats && (
-          <div className="mb-6 grid gap-4 sm:grid-cols-3">
+          <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <div className="rounded-xl border border-[var(--border-subtle)] bg-white p-4">
               <div className="text-xs font-medium text-[var(--ink-secondary)]">
-                Total responses
+                Views
               </div>
-              <div className="mt-1 text-2xl font-bold">{stats.total_responses}</div>
+              <div className="mt-1 text-2xl font-bold">{stats.views ?? stats.total_responses}</div>
             </div>
             <div className="rounded-xl border border-[var(--border-subtle)] bg-white p-4">
               <div className="text-xs font-medium text-[var(--ink-secondary)]">
-                Completed
+                Starts
+              </div>
+              <div className="mt-1 text-2xl font-bold">{stats.starts ?? stats.total_responses}</div>
+            </div>
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-white p-4">
+              <div className="text-xs font-medium text-[var(--ink-secondary)]">
+                Submissions
               </div>
               <div className="mt-1 text-2xl font-bold">{stats.completed}</div>
             </div>
@@ -259,6 +304,14 @@ export function ResultsView({ formId }: { formId: string }) {
               </div>
               <div className="mt-1 text-2xl font-bold">
                 {Math.round(stats.completion_rate * 100)}%
+              </div>
+            </div>
+            <div className="rounded-xl border border-[var(--border-subtle)] bg-white p-4">
+              <div className="text-xs font-medium text-[var(--ink-secondary)]">
+                Avg time
+              </div>
+              <div className="mt-1 text-2xl font-bold">
+                {stats.avg_completion_seconds != null ? `${stats.avg_completion_seconds}s` : "—"}
               </div>
             </div>
           </div>

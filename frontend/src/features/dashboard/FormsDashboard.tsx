@@ -635,11 +635,11 @@ export function FormsDashboard() {
                   <div className="space-y-1.5">
                     {/* Table Column Headers */}
                     <div className="hidden grid-cols-12 items-center gap-3 px-3 py-1.5 text-[11px] font-medium text-[#6f6f6f] md:grid">
-                      <div className="col-span-5" />
+                      <div className="col-span-4" />
                       <div className="col-span-1 text-center">Contacts</div>
-                      <div className="col-span-1 text-center">Responses</div>
-                      <div className="col-span-1 text-center">Completed</div>
-                      <div className="col-span-2 text-center">Updated</div>
+                      <div className="col-span-2 text-center">Responses</div>
+                      <div className="col-span-2 text-center">Completed</div>
+                      <div className="col-span-1 text-center">Updated</div>
                       <div className="col-span-1 text-center">Integrations</div>
                       <div className="col-span-1" />
                     </div>
@@ -650,7 +650,7 @@ export function FormsDashboard() {
                         className="relative grid grid-cols-1 items-center gap-3 rounded-xl border border-[#e8e8e8] bg-white px-3 py-2.5 transition-shadow hover:shadow-xs md:grid-cols-12"
                       >
                         {/* Title & Icon */}
-                        <div className="flex min-w-0 items-center gap-3 md:col-span-5">
+                        <div className="flex min-w-0 items-center gap-3 md:col-span-4">
                           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#2f6f5e]/15 text-[#2f6f5e]">
                             <FileText className="h-4 w-4" />
                           </span>
@@ -676,13 +676,13 @@ export function FormsDashboard() {
                         <div className="hidden text-center text-xs text-[#6f6f6f] md:col-span-1 md:block">
                           -
                         </div>
-                        <div className="hidden text-center text-xs font-medium text-[#191919] md:col-span-1 md:block">
+                        <div className="hidden text-center text-xs font-medium text-[#191919] md:col-span-2 md:block">
                           {form.response_count || "-"}
                         </div>
-                        <div className="hidden text-center text-xs font-medium text-[#191919] md:col-span-1 md:block">
+                        <div className="hidden text-center text-xs font-medium text-[#191919] md:col-span-2 md:block">
                           {form.response_count || "-"}
                         </div>
-                        <div className="hidden text-center text-xs text-[#6f6f6f] md:col-span-2 md:block">
+                        <div className="hidden text-center text-xs text-[#6f6f6f] md:col-span-1 md:block">
                           {new Date(form.updated_at).toLocaleDateString("en-US", {
                             month: "short",
                             day: "numeric",
@@ -827,7 +827,7 @@ export function FormsDashboard() {
                             </span>
                           </div>
                           <p className="mt-2 text-xs text-[#6f6f6f]">
-                            {form.question_count} questions · {form.response_count} responses
+                            {form.question_count} {form.question_count === 1 ? "question" : "questions"} · {form.response_count} {form.response_count === 1 ? "response" : "responses"}
                           </p>
                         </div>
 

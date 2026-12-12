@@ -176,7 +176,7 @@ export function LandingPage() {
             </h1>
 
             <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-[#B5B0BE] sm:text-lg">
-              Combine AI forms and automated workflows to drive revenue growth. Run in-depth research and manage the entire customer lifecycle. All in Typeform.
+              Combine AI forms and automated workflows to drive revenue growth. Run in-depth research and manage the entire customer lifecycle. All in Feelform.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center justify-center gap-4">

@@ -170,7 +170,7 @@ export function FeelformAssistantWidget() {
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="group flex items-center gap-2.5 rounded-2xl border border-white/25 bg-white/12 p-1.5 pr-4 text-[13px] font-semibold tracking-tight text-white shadow-[0_12px_40px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.28)] backdrop-blur-2xl transition-all duration-200 hover:scale-[1.02] hover:bg-white/18"
+        className="group flex items-center gap-2.5 rounded-2xl border border-white/20 bg-[#1b1821]/92 p-1.5 pr-4 text-[13px] font-semibold tracking-tight text-white shadow-[0_12px_40px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.22)] backdrop-blur-2xl transition-all duration-200 hover:scale-[1.02] hover:bg-[#26212e]"
       >
         <FyLogo size={32} />
         <span>Ask Fy</span>

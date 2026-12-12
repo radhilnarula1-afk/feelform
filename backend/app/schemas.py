@@ -12,6 +12,13 @@ QuestionType = Literal[
     "number",
     "yes_no",
     "rating",
+    "opinion_scale",
+    "nps",
+    "statement",
+    "date",
+    "phone",
+    "website",
+    "legal",
 ]
 
 
@@ -77,10 +84,53 @@ def _validate_question_settings(q_type: QuestionType, settings: dict[str, Any]) 
         }
         if max_len is not None:
             out["maxLength"] = max_len
+        regex_pattern = settings.get("regexPattern")
+        if isinstance(regex_pattern, str) and regex_pattern.strip():
+            out["regexPattern"] = regex_pattern.strip()
+            if isinstance(settings.get("regexMessage"), str) and settings["regexMessage"].strip():
+                out["regexMessage"] = settings["regexMessage"].strip()
         return out
 
     if q_type == "email":
         return {"placeholder": str(settings.get("placeholder") or "name@example.com")}
+
+    if q_type == "opinion_scale":
+        steps = settings.get("steps", 10)
+        if isinstance(steps, bool) or not isinstance(steps, int) or not (5 <= steps <= 11):
+            raise ValueError("Opinion scale steps must be between 5 and 11")
+        return {
+            "steps": steps,
+            "startAtZero": bool(settings.get("startAtZero", False)),
+            "leftLabel": str(settings.get("leftLabel") or "Not likely"),
+            "centerLabel": str(settings.get("centerLabel") or ""),
+            "rightLabel": str(settings.get("rightLabel") or "Very likely"),
+        }
+
+    if q_type == "nps":
+        return {
+            "leftLabel": str(settings.get("leftLabel") or "Not at all likely"),
+            "rightLabel": str(settings.get("rightLabel") or "Extremely likely"),
+        }
+
+    if q_type == "statement":
+        return {
+            "buttonText": str(settings.get("buttonText") or "Continue"),
+        }
+
+    if q_type == "date":
+        return {"placeholder": str(settings.get("placeholder") or "YYYY-MM-DD")}
+
+    if q_type == "phone":
+        return {"placeholder": str(settings.get("placeholder") or "+1 (555) 000-0000")}
+
+    if q_type == "website":
+        return {"placeholder": str(settings.get("placeholder") or "https://example.com")}
+
+    if q_type == "legal":
+        return {
+            "acceptLabel": str(settings.get("acceptLabel") or "I accept"),
+            "declineLabel": str(settings.get("declineLabel") or "I don't accept"),
+        }
 
     return {}
 
@@ -188,9 +238,20 @@ class PublicFormOut(BaseModel):
 
 class SubmitResponseIn(BaseModel):
     answers: dict[str, Any]
+    hidden_fields: dict[str, str] = Field(default_factory=dict)
+    started_at: datetime | None = None
+    visited_question_ids: list[str] | None = None
     model_config = ConfigDict(extra="forbid")
 
 
 class SubmitResponseOut(BaseModel):
     id: str
     submitted_at: datetime
+
+
+class PublicEventIn(BaseModel):
+    event: Literal["view", "start"]
+
+
+class WebhookTestIn(BaseModel):
+    url: str = Field(min_length=8, max_length=500)

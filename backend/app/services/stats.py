@@ -16,6 +16,9 @@ def _format_answer_display(question: Question, value: Any) -> str:
         return ""
     if question.type == "yes_no":
         return "Yes" if value is True else "No"
+    if question.type == "legal":
+        settings = question.settings or {}
+        return str(settings.get("acceptLabel") or "Accepted") if value is True else str(settings.get("declineLabel") or "Declined")
     if question.type in ("multiple_choice", "dropdown"):
         choice_map = {
             c["id"]: c["label"]
@@ -197,7 +200,33 @@ def compute_stats(db: Session, form_id: str) -> dict[str, Any]:
             base["average"] = round(sum(nums) / len(nums), 2) if nums else None
             base["distribution"] = dist
 
-        elif q.type == "yes_no":
+        elif q.type == "opinion_scale":
+            steps = (q.settings or {}).get("steps", 10)
+            start = 0 if (q.settings or {}).get("startAtZero") else 1
+            dist = {str(i): 0 for i in range(start, start + steps)}
+            nums = [v for v in vals if isinstance(v, int) and not isinstance(v, bool)]
+            for n in nums:
+                key = str(n)
+                dist[key] = dist.get(key, 0) + 1
+            base["average"] = round(sum(nums) / len(nums), 2) if nums else None
+            base["distribution"] = dist
+
+        elif q.type == "nps":
+            dist = {str(i): 0 for i in range(0, 11)}
+            nums = [v for v in vals if isinstance(v, int) and not isinstance(v, bool)]
+            for n in nums:
+                key = str(n)
+                dist[key] = dist.get(key, 0) + 1
+            base["average"] = round(sum(nums) / len(nums), 2) if nums else None
+            base["distribution"] = dist
+            if nums:
+                promoters = sum(1 for n in nums if n >= 9)
+                detractors = sum(1 for n in nums if n <= 6)
+                base["nps_score"] = round(((promoters - detractors) / len(nums)) * 100)
+            else:
+                base["nps_score"] = None
+
+        elif q.type in ("yes_no", "legal"):
             yes_cnt = sum(1 for v in vals if v is True)
             no_cnt = sum(1 for v in vals if v is False)
             base["yes"] = yes_cnt
@@ -215,10 +244,28 @@ def compute_stats(db: Session, form_id: str) -> dict[str, Any]:
 
         question_stats.append(base)
 
+    analytics = (form.settings or {}).get("analytics") or {}
+    views = int(analytics.get("views", 0) or 0)
+    starts = int(analytics.get("starts", 0) or 0)
+
+    durations = []
+    resp_rows = db.scalars(
+        select(Response).where(Response.form_id == form.id, Response.submitted_at.is_not(None))
+    ).all()
+    for r in resp_rows:
+        if r.started_at and r.submitted_at:
+            diff = (r.submitted_at - r.started_at).total_seconds()
+            if 0 <= diff <= 3600:
+                durations.append(diff)
+    avg_seconds = round(sum(durations) / len(durations), 1) if durations else None
+
     return {
         "total_responses": total_responses,
         "completed": completed,
         "completion_rate": round(completed / total_responses, 3) if total_responses else 0.0,
+        "views": max(views, total_responses),
+        "starts": max(starts, total_responses),
+        "avg_completion_seconds": avg_seconds,
         "questions": question_stats,
     }
 

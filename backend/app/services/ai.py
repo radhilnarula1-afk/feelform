@@ -19,7 +19,7 @@ Given a user prompt, return ONLY a valid JSON object with this exact shape:
   "title": "Short Form Title",
   "questions": [
     {
-      "type": "short_text | long_text | multiple_choice | dropdown | email | number | yes_no | rating",
+      "type": "short_text | long_text | multiple_choice | dropdown | email | number | yes_no | rating | opinion_scale | nps | statement | date | phone | website | legal",
       "title": "Conversational question text",
       "description": "Optional helpful subtext or empty string",
       "required": true,
@@ -28,12 +28,16 @@ Given a user prompt, return ONLY a valid JSON object with this exact shape:
   ]
 }
 Rules:
-- Generate 4 to 7 well-ordered questions using a mix of the 8 allowed types.
+- Generate 4 to 7 well-ordered questions using a mix of the allowed types.
 - For "multiple_choice": settings MUST be {"choices": [{"id": "c1", "label": "..."}, ...], "allowMultiple": false}.
 - For "dropdown": settings MUST be {"choices": [{"id": "c1", "label": "..."}, ...], "placeholder": "Select an option"}.
 - For "rating": settings MUST be {"steps": 5, "shape": "star"}.
+- For "opinion_scale": settings MUST be {"steps": 10, "startAtZero": false, "leftLabel": "Not likely", "centerLabel": "", "rightLabel": "Very likely"}.
+- For "nps": settings MUST be {"leftLabel": "Not at all likely", "rightLabel": "Extremely likely"}.
+- For "statement": settings MUST be {"buttonText": "Continue"}.
+- For "legal": settings MUST be {"acceptLabel": "I accept", "declineLabel": "I don't accept"}.
 - For "number": settings MUST be {"min": null, "max": null, "integerOnly": true, "placeholder": "0"}.
-- For "short_text", "long_text", "email": settings MUST be {"placeholder": "..."}.
+- For "short_text", "long_text", "email", "date", "phone", "website": settings MUST be {"placeholder": "..."}.
 - For "yes_no": settings MUST be {}.
 """
 

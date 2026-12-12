@@ -1,4 +1,6 @@
 import math
+import re
+from datetime import date as dt_date
 from typing import Any
 
 from pydantic import EmailStr, TypeAdapter, ValidationError
@@ -19,12 +21,15 @@ def _is_empty(raw: Any) -> bool:
 
 
 def validate_answer(question: Question, raw: Any) -> tuple[Any, str | None]:
+    q_type = question.type
+    if q_type == "statement":
+        return None, None
+
     if _is_empty(raw):
         if question.required:
             return None, "This question is required"
         return None, None
 
-    q_type = question.type
     settings = question.settings or {}
 
     if q_type in ("short_text", "long_text"):
@@ -35,6 +40,13 @@ def validate_answer(question: Question, raw: Any) -> tuple[Any, str | None]:
         max_len = settings.get("maxLength", default_max)
         if isinstance(max_len, int) and len(cleaned) > max_len:
             return None, f"Must be at most {max_len} characters"
+        regex_pattern = settings.get("regexPattern")
+        if isinstance(regex_pattern, str) and regex_pattern.strip():
+            try:
+                if not re.search(regex_pattern.strip(), cleaned):
+                    return None, str(settings.get("regexMessage") or "Does not match required format")
+            except re.error:
+                pass
         return cleaned, None
 
     if q_type == "email":
@@ -84,6 +96,55 @@ def validate_answer(question: Question, raw: Any) -> tuple[Any, str | None]:
             return None, f"Pick a rating between 1 and {steps}"
         return raw, None
 
+    if q_type == "opinion_scale":
+        steps = settings.get("steps", 10)
+        start = 0 if settings.get("startAtZero") else 1
+        end = start + steps - 1
+        if isinstance(raw, bool) or not isinstance(raw, int):
+            return None, f"Pick a value between {start} and {end}"
+        if not (start <= raw <= end):
+            return None, f"Pick a value between {start} and {end}"
+        return raw, None
+
+    if q_type == "nps":
+        if isinstance(raw, bool) or not isinstance(raw, int) or not (0 <= raw <= 10):
+            return None, "Pick a score between 0 and 10"
+        return raw, None
+
+    if q_type == "date":
+        if not isinstance(raw, str):
+            return None, "Enter a valid date (YYYY-MM-DD)"
+        cleaned = raw.strip()
+        try:
+            dt_date.fromisoformat(cleaned)
+        except ValueError:
+            return None, "Enter a valid date (YYYY-MM-DD)"
+        return cleaned, None
+
+    if q_type == "phone":
+        if not isinstance(raw, str):
+            return None, "Enter a valid phone number"
+        cleaned = raw.strip()
+        digits = re.sub(r"\D", "", cleaned)
+        if len(digits) < 7 or len(digits) > 15:
+            return None, "Enter a valid phone number (7-15 digits)"
+        return cleaned, None
+
+    if q_type == "website":
+        if not isinstance(raw, str):
+            return None, "Enter a valid URL"
+        cleaned = raw.strip()
+        if not re.match(r"^https?://[^\s/$.?#].[^\s]*$", cleaned, re.IGNORECASE):
+            return None, "Enter a valid URL starting with http:// or https://"
+        return cleaned, None
+
+    if q_type == "legal":
+        if not isinstance(raw, bool):
+            return None, "Please select an option"
+        if question.required and raw is not True:
+            return None, "You must accept to continue"
+        return raw, None
+
     if q_type == "dropdown":
         valid_ids = {c["id"] for c in settings.get("choices", []) if isinstance(c, dict)}
         if not isinstance(raw, str) or raw not in valid_ids:
@@ -109,9 +170,12 @@ def validate_answer(question: Question, raw: Any) -> tuple[Any, str | None]:
 
 
 def validate_submission(
-    live_questions: list[Question], raw_answers: dict[str, Any]
+    live_questions: list[Question],
+    raw_answers: dict[str, Any],
+    visited_question_ids: list[str] | None = None,
 ) -> tuple[dict[str, Any], dict[str, str]]:
     live_map = {q.id: q for q in live_questions}
+    visited_set = set(visited_question_ids) if visited_question_ids is not None else None
     errors: dict[str, str] = {}
     cleaned: dict[str, Any] = {}
 
@@ -121,6 +185,8 @@ def validate_submission(
 
     for q in live_questions:
         raw_val = raw_answers.get(q.id)
+        if visited_set is not None and q.id not in visited_set and _is_empty(raw_val):
+            continue
         val, err = validate_answer(q, raw_val)
         if err:
             errors[q.id] = err

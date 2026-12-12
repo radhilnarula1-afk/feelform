@@ -277,7 +277,9 @@ export function LandingShowcaseSections() {
   const mouseY = useMotionValue(300);
   const smoothX = useSpring(mouseX, { stiffness: 120, damping: 24 });
   const smoothY = useSpring(mouseY, { stiffness: 120, damping: 24 });
-  const sectionSpotlight = useMotionTemplate`radial-gradient(720px circle at ${smoothX}px ${smoothY}px, rgba(168, 85, 247, 0.12), rgba(255, 255, 255, 0.04) 35%, transparent 70%)`;
+  const arcOffsetX = useTransform(smoothX, [0, 1400], [-90, 90]);
+  const arcOffsetY = useTransform(smoothY, [0, 1200], [-14, 14]);
+  const sectionSpotlight = useMotionTemplate`radial-gradient(720px circle at ${smoothX}px ${smoothY}px, rgba(168, 85, 247, 0.14), rgba(255, 255, 255, 0.04) 35%, transparent 70%)`;
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -388,7 +390,7 @@ export function LandingShowcaseSections() {
           mouseX.set(e.clientX - rect.left);
           mouseY.set(e.clientY - rect.top);
         }}
-        className="relative overflow-hidden bg-[#110F14] py-28 text-white"
+        className="relative overflow-hidden bg-[#110F14] pb-44 pt-28 text-white"
       >
         {/* Dynamic Mouse-Following Light Reflection */}
         <motion.div
@@ -639,6 +641,21 @@ export function LandingShowcaseSections() {
               </div>
             ))}
           </div>
+        </div>
+
+        {/* Cursor-Reactive Curved Purple Horizon Transition into #F7F7F5 */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-40 overflow-hidden"
+        >
+          <motion.div
+            style={{ x: arcOffsetX, y: arcOffsetY }}
+            className="absolute -bottom-24 left-[-15%] right-[-15%] h-48 rounded-[100%] bg-[#F7F7F5] shadow-[0_-24px_64px_22px_rgba(147,51,234,0.62),0_-6px_28px_8px_rgba(168,85,247,0.45)] blur-[10px]"
+          />
+          <motion.div
+            style={{ x: arcOffsetX }}
+            className="absolute -bottom-28 left-[-15%] right-[-15%] h-44 rounded-[100%] bg-[#F7F7F5]"
+          />
         </div>
       </section>
 

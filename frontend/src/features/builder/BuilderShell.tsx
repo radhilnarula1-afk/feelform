@@ -1156,52 +1156,44 @@ export function BuilderShell({ formId }: { formId: string }) {
           </div>
 
           {previewDevice === "desktop" ? (
-            <div className="h-full w-full flex-1 overflow-y-auto pt-0">
-              <div className="h-full min-h-screen w-full">
+            <div className="h-full w-full flex-1 overflow-y-auto">
+              <div className="h-full w-full">
                 <FormRunner key={previewKey} form={publicFormData} mode="preview" />
               </div>
             </div>
           ) : (
-            <div className="flex flex-1 items-center justify-center overflow-y-auto bg-[#f4f3f6] px-4 pt-20 pb-8">
-              {/* Realistic iPhone Outline Frame */}
-              <div className="relative flex h-[780px] max-h-[84vh] w-[390px] flex-col overflow-hidden rounded-[52px] border-[11px] border-[#1c1c1e] bg-[#1e1b24] shadow-[0_30px_90px_rgba(0,0,0,0.32)] ring-1 ring-black/15">
+            <div className="flex flex-1 items-center justify-center overflow-hidden bg-[#f8f8f8] px-4 pt-16 pb-4">
+              {/* Clean Minimal iPhone Outline Frame (fits screen cleanly) */}
+              <div className="relative flex h-[calc(100dvh-96px)] max-h-[760px] aspect-[390/810] flex-col rounded-[48px] border-[1.5px] border-[#191919]/80 bg-white p-[5px] shadow-[0_24px_70px_rgba(0,0,0,0.12)]">
                 {/* Side Hardware Buttons */}
                 <span
                   aria-hidden
-                  className="pointer-events-none absolute -left-[14px] top-28 h-10 w-[3px] rounded-l bg-[#2c2c2e]"
+                  className="pointer-events-none absolute -left-[3.5px] top-[15%] h-[4%] w-[2.5px] rounded-l border border-[#191919]/75 bg-white"
                 />
                 <span
                   aria-hidden
-                  className="pointer-events-none absolute -left-[14px] top-44 h-12 w-[3px] rounded-l bg-[#2c2c2e]"
+                  className="pointer-events-none absolute -left-[3.5px] top-[22%] h-[7.5%] w-[2.5px] rounded-l border border-[#191919]/75 bg-white"
                 />
                 <span
                   aria-hidden
-                  className="pointer-events-none absolute -right-[14px] top-36 h-16 w-[3px] rounded-r bg-[#2c2c2e]"
+                  className="pointer-events-none absolute -left-[3.5px] top-[31.5%] h-[7.5%] w-[2.5px] rounded-l border border-[#191919]/75 bg-white"
+                />
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute -right-[3.5px] top-[25%] h-[10.5%] w-[2.5px] rounded-r border border-[#191919]/75 bg-white"
                 />
 
-                {/* Top Status Bar + Dynamic Island */}
-                <div className="relative z-20 flex h-11 shrink-0 items-center justify-between bg-black/25 px-7 text-[11px] font-semibold text-white">
-                  <span>9:41</span>
-                  <span
-                    aria-hidden
-                    className="h-[22px] w-[92px] rounded-full bg-black shadow-inner"
-                  />
-                  <span className="flex items-center gap-1 text-[10px]">
-                    <span>5G</span>
-                    <span className="inline-block h-2.5 w-4 rounded-[3px] border border-white/70 p-[1px]">
-                      <span className="block h-full w-full rounded-[1px] bg-white" />
-                    </span>
-                  </span>
-                </div>
+                {/* Inner Black Bezel + Screen */}
+                <div className="relative flex flex-1 flex-col overflow-hidden rounded-[42px] border-[3.5px] border-[#191919] bg-[var(--resp-bg)]">
+                  {/* Dynamic Island */}
+                  <div className="pointer-events-none absolute inset-x-0 top-2.5 z-30 flex justify-center">
+                    <span className="h-[18px] w-[78px] rounded-full bg-[#111113]" />
+                  </div>
 
-                {/* Screen Content */}
-                <div className="flex-1 overflow-y-auto">
-                  <FormRunner key={previewKey} form={publicFormData} mode="preview" />
-                </div>
-
-                {/* Bottom Home Indicator */}
-                <div className="flex h-6 shrink-0 items-center justify-center bg-black/20">
-                  <span className="h-1 w-28 rounded-full bg-white/60" />
+                  {/* Screen Content */}
+                  <div className="h-full w-full flex-1 overflow-y-auto pt-6">
+                    <FormRunner key={previewKey} form={publicFormData} mode="preview" />
+                  </div>
                 </div>
               </div>
             </div>

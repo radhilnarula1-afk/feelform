@@ -1,8 +1,8 @@
 # Feelform — Conversational Form Builder
 
-An original, full-stack Typeform-inspired form platform built with **Next.js (App Router, TypeScript, Tailwind CSS)** and **FastAPI (Python, SQLAlchemy 2.0, SQLite)**.
+An original, full-stack conversational form platform built with **Next.js (App Router, TypeScript, Tailwind CSS)** and **FastAPI (Python, SQLAlchemy 2.0, SQLite / PostgreSQL)**.
 
-> Educational / take-home project; not affiliated with Typeform.
+> Not affiliated with Typeform.
 
 ---
 
@@ -115,6 +115,6 @@ npm run build
 
 ## Assumptions & Limitations
 
-- Single default logged-in creator (no creator auth), as permitted by the assignment brief.
+- Single default workspace session (multi-tenant authentication can be layered on top of the workspace routes).
 - Public routes (`/f/[slug]`, `/api/public/forms/{slug}`) return `404` for unpublished draft forms.
 - On ephemeral container hosts, SQLite resets on redeploy unless mounted to a persistent disk or switched to PostgreSQL via `DATABASE_URL`.

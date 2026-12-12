@@ -13,7 +13,7 @@
 - [x] Phase 4: Drag-and-Drop Form Builder (`/forms/[id]/edit`), all 8 question types, per-question settings, debounced autosave, welcome & thank-you screen settings, Coming Soon placeholders, and Live Preview.
 - [x] Phase 5: One-question-at-a-time Respondent Flow (`/f/[slug]`) with `motion/react` transitions, keyboard navigation, progress bar, client + server validation, and thank-you screen.
 - [x] Phase 6: Results & Analytics (`/forms/[id]/results`) with totals, completion rate, per-question summaries, paginated responses table, individual response drawer, CSV export, and Groq AI Response Insights.
-- [x] Phase 7 (Local QA & Docs): `pytest` (3/3), `eslint` (0 errors), `tsc --noEmit`, `next build`, desktop + mobile (`390×844`) browser E2E, `docs/INTERVIEW_PREPARATION.md`, and `render.yaml` / `Procfile`.
+- [x] Phase 7 (Local QA & Docs): `pytest` (3/3), `eslint` (0 errors), `tsc --noEmit`, `next build`, desktop + mobile (`390×844`) browser E2E, and `render.yaml` / `Procfile`.
 
 ---
 

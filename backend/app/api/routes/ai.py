@@ -9,6 +9,7 @@ from app.services.ai import (
     apply_ai_edit_to_form,
     generate_form_from_prompt,
     generate_form_insights,
+    generate_image_with_cloudflare,
     restore_form_snapshot,
 )
 from app.services.rag import answer_feelform_question
@@ -31,6 +32,10 @@ class AiEditIn(BaseModel):
 class RestoreSnapshotIn(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     questions: list[dict]
+
+
+class GenerateImageIn(BaseModel):
+    prompt: str = Field(min_length=3, max_length=600)
 
 
 @router.post("/ai/generate-form", response_model=FormDetailOut, status_code=status.HTTP_201_CREATED)
@@ -65,3 +70,8 @@ def handle_form_ai_restore(
 ):
     form = restore_form_snapshot(db, form_id, payload.title, payload.questions)
     return _to_form_detail(form)
+
+
+@router.post("/ai/generate-image")
+def handle_generate_image(payload: GenerateImageIn):
+    return generate_image_with_cloudflare(payload.prompt)

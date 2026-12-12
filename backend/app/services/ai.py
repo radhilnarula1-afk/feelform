@@ -1,3 +1,4 @@
+import base64
 import json
 from typing import Any
 
@@ -200,6 +201,49 @@ def generate_form_from_prompt(db: Session, prompt: str) -> Form:
     return get_form_or_404(db, form.id)
 
 
+def generate_image_with_cloudflare(prompt: str) -> dict[str, str]:
+    account_id = settings.cloudflare_account_id.strip()
+    api_token = settings.cloudflare_api_token.strip()
+    if not account_id or not api_token:
+        raise AppError(
+            "AI_NOT_CONFIGURED",
+            "CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN are not configured. Add them to backend/.env or Render Environment Variables.",
+            status_code=503,
+        )
+
+    model = settings.cloudflare_image_model.strip() or "@cf/black-forest-labs/flux-1-schnell"
+    url = f"https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/run/{model}"
+
+    try:
+        with httpx.Client(timeout=45.0) as client:
+            res = client.post(
+                url,
+                headers={"Authorization": f"Bearer {api_token}"},
+                json={"prompt": prompt.strip(), "steps": 4},
+            )
+    except httpx.HTTPError as exc:
+        raise AppError("AI_ERROR", f"Could not reach Cloudflare Workers AI: {exc}", status_code=502) from exc
+
+    if res.status_code >= 400:
+        raise AppError(
+            "AI_ERROR",
+            f"Cloudflare Workers AI error ({res.status_code}): {res.text[:200]}",
+            status_code=502,
+        )
+
+    content_type = res.headers.get("content-type", "")
+    if "application/json" in content_type:
+        data = res.json()
+        b64 = (data.get("result") or {}).get("image")
+        if not b64:
+            raise AppError("AI_ERROR", "Cloudflare Workers AI did not return an image", status_code=502)
+        return {"data_url": f"data:image/jpeg;base64,{b64}"}
+
+    encoded = base64.b64encode(res.content).decode("ascii")
+    mime = content_type.split(";")[0].strip() or "image/png"
+    return {"data_url": f"data:{mime};base64,{encoded}"}
+
+
 def generate_form_insights(db: Session, form_id: str) -> dict[str, Any]:
     form = get_form_or_404(db, form_id)
     stats = compute_stats(db, form_id)
@@ -357,3 +401,46 @@ def restore_form_snapshot(
 
     db.commit()
     return get_form_or_404(db, form.id)
+
+
+def generate_image_with_cloudflare(prompt: str) -> dict[str, str]:
+    account_id = settings.cloudflare_account_id.strip()
+    api_token = settings.cloudflare_api_token.strip()
+    if not account_id or not api_token:
+        raise AppError(
+            "AI_NOT_CONFIGURED",
+            "CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN are not configured. Add them to backend/.env or Render Environment Variables.",
+            status_code=503,
+        )
+
+    model = settings.cloudflare_image_model.strip() or "@cf/black-forest-labs/flux-1-schnell"
+    url = f"https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/run/{model}"
+
+    try:
+        with httpx.Client(timeout=45.0) as client:
+            res = client.post(
+                url,
+                headers={"Authorization": f"Bearer {api_token}"},
+                json={"prompt": prompt.strip(), "steps": 4},
+            )
+    except httpx.HTTPError as exc:
+        raise AppError("AI_ERROR", f"Could not reach Cloudflare Workers AI: {exc}", status_code=502) from exc
+
+    if res.status_code >= 400:
+        raise AppError(
+            "AI_ERROR",
+            f"Cloudflare Workers AI error ({res.status_code}): {res.text[:200]}",
+            status_code=502,
+        )
+
+    content_type = res.headers.get("content-type", "")
+    if "application/json" in content_type:
+        data = res.json()
+        b64 = (data.get("result") or {}).get("image")
+        if not b64:
+            raise AppError("AI_ERROR", "Cloudflare Workers AI did not return an image", status_code=502)
+        return {"data_url": f"data:image/jpeg;base64,{b64}"}
+
+    encoded = base64.b64encode(res.content).decode("ascii")
+    mime = content_type.split(";")[0].strip() or "image/png"
+    return {"data_url": f"data:{mime};base64,{encoded}"}

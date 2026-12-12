@@ -51,6 +51,7 @@ import {
 import type { BuilderSettingsProps } from "@/question-types/BuilderSettings";
 import { FormRunner } from "@/features/respondent/FormRunner";
 import { AiCopilotSidebar } from "./AiCopilotSidebar";
+import { MediaGalleryModal } from "./MediaGalleryModal";
 import {
   ConnectWebhooksModal,
   DesignModal,
@@ -91,6 +92,7 @@ export function BuilderShell({ formId }: { formId: string }) {
   const [designOpen, setDesignOpen] = useState(false);
   const [connectOpen, setConnectOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [mediaOpen, setMediaOpen] = useState(false);
   const [aiSidebarOpen, setAiSidebarOpen] = useState(true);
   const [publishing, setPublishing] = useState(false);
   const [rightTab, setRightTab] = useState<"question" | "form">("question");
@@ -853,6 +855,41 @@ export function BuilderShell({ formId }: { formId: string }) {
 
                   <hr className="border-[var(--border-subtle)]" />
 
+                  <div className="space-y-2">
+                    <button
+                      type="button"
+                      onClick={() => setMediaOpen(true)}
+                      className="flex w-full items-center justify-between rounded-lg border border-[var(--border-subtle)] px-3 py-2 text-xs font-semibold hover:bg-[var(--bg-subtle)]"
+                    >
+                      <span>Image or video</span>
+                      <Plus className="h-3.5 w-3.5" />
+                    </button>
+                    {selectedQuestion.settings?.mediaUrl && (
+                      <div className="relative overflow-hidden rounded-lg border border-[var(--border-subtle)]">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={selectedQuestion.settings.mediaUrl}
+                          alt="Attached media"
+                          className="h-24 w-full object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const nextSettings = {
+                              ...selectedQuestion.settings,
+                              mediaUrl: undefined,
+                            };
+                            updateQuestionLocal(selectedQuestion.id, { settings: nextSettings });
+                            scheduleQuestionSave(selectedQuestion.id, { settings: nextSettings });
+                          }}
+                          className="absolute right-1.5 top-1.5 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-medium text-white hover:bg-black"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
                   <button
                     type="button"
                     onClick={() => setLogicOpen(true)}
@@ -1252,6 +1289,22 @@ export function BuilderShell({ formId }: { formId: string }) {
           onUpdateSettings={(nextSettings) => {
             updateFormMeta({ settings: nextSettings });
             scheduleFormSave({ settings: nextSettings });
+          }}
+        />
+      )}
+
+      {mediaOpen && selectedQuestion && (
+        <MediaGalleryModal
+          form={form}
+          question={selectedQuestion}
+          onClose={() => setMediaOpen(false)}
+          onSelectMedia={(mediaUrl) => {
+            const nextSettings = {
+              ...selectedQuestion.settings,
+              mediaUrl,
+            };
+            updateQuestionLocal(selectedQuestion.id, { settings: nextSettings });
+            scheduleQuestionSave(selectedQuestion.id, { settings: nextSettings });
           }}
         />
       )}

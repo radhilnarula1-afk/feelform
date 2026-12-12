@@ -27,7 +27,7 @@ interface BaseQuestion<T extends QuestionType, S> {
   description?: string | null;
   required: boolean;
   position: number;
-  settings: S;
+  settings: S & { mediaUrl?: string };
 }
 
 export type ShortTextSettings = {

@@ -373,6 +373,17 @@ export function FormRunner({
                   )}
                 </div>
 
+                {currentQuestion.settings?.mediaUrl && (
+                  <div className="overflow-hidden rounded-2xl border border-[var(--resp-border)] bg-black/15">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={currentQuestion.settings.mediaUrl}
+                      alt={currentQuestion.title || "Question media"}
+                      className="max-h-64 w-full object-cover"
+                    />
+                  </div>
+                )}
+
                 <div>
                   {(() => {
                     const def = questionRegistry[currentQuestion.type] as QuestionDefinition<Question>;

@@ -170,7 +170,11 @@ class QuestionCreateIn(BaseModel):
 
     @model_validator(mode="after")
     def validate_settings(self):
-        self.settings = _validate_question_settings(self.type, self.settings)
+        media_url = self.settings.get("mediaUrl") if isinstance(self.settings, dict) else None
+        cleaned = _validate_question_settings(self.type, self.settings)
+        if isinstance(media_url, str) and media_url.strip():
+            cleaned["mediaUrl"] = media_url.strip()
+        self.settings = cleaned
         return self
 
 

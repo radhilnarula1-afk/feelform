@@ -18,10 +18,8 @@ import {
   ChevronRight,
   Database,
   Mail,
-  Mic,
   PlaySquare,
   ShieldCheck,
-  Sparkles,
   TrendingUp,
   UserPlus,
   Users,
@@ -597,56 +595,13 @@ export function LandingShowcaseSections() {
 
             <div className="lg:col-span-7">
               <TiltCard>
-                <div className="relative mx-auto max-w-md rounded-3xl border border-white/15 bg-white/[0.04] p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_30px_80px_rgba(0,0,0,0.5)] backdrop-blur-xl">
-                  <div className="relative z-20 ml-auto mb-[-16px] mr-1 w-48 rounded-xl border border-white/20 bg-[#1B1721]/90 p-3 text-xs shadow-xl backdrop-blur-xl">
-                    <div className="flex items-center gap-2 font-semibold text-white">
-                      <Users className="h-3.5 w-3.5 text-purple-300" />
-                      Recruit participants
-                    </div>
-                    <div className="mt-2 rounded bg-[#D9E855]/90 px-2 py-1 text-[10px] font-bold text-[#191919]">
-                      2,000 VERIFIED
-                    </div>
-                  </div>
-
-                  <div className="relative flex overflow-hidden rounded-2xl border border-white/15 bg-[#EEF2FF] text-[#191919] shadow-2xl">
-                    <div className="flex flex-1 flex-col justify-center p-5">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-purple-700">
-                        Feelform AI
-                      </span>
-                      <p className="mt-2 text-base font-medium leading-snug">
-                        How familiar are you with e-bikes?
-                      </p>
-                      <div className="mt-4 inline-flex w-fit items-center gap-2 rounded-full bg-purple-600/15 px-3 py-1 text-xs font-medium text-purple-800">
-                        <Mic className="h-3 w-3" />
-                        <span>Listening</span>
-                        <span className="flex items-end gap-0.5">
-                          {[8, 14, 10].map((h, i) => (
-                            <motion.span
-                              key={i}
-                              animate={{ height: [4, h, 4] }}
-                              transition={{
-                                duration: 0.9,
-                                repeat: Infinity,
-                                delay: i * 0.15,
-                              }}
-                              className="w-0.5 rounded-full bg-purple-700"
-                            />
-                          ))}
-                        </span>
-                      </div>
-                    </div>
-                    <div className="w-40 shrink-0 sm:w-44">
-                      <img
-                        src="/images/research-video.jpg"
-                        alt="Research participant on video interview"
-                        className="h-56 w-full object-cover"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="relative z-20 -mt-5 ml-1 flex w-48 items-center gap-2 rounded-xl border border-white/20 bg-[#1B1721]/90 p-3 text-xs font-medium text-white shadow-xl backdrop-blur-xl">
-                    <Sparkles className="h-3.5 w-3.5 text-purple-300" />
-                    Finalize study design
+                <div className="relative mx-auto max-w-lg rounded-3xl border border-white/15 bg-white/[0.04] p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_30px_80px_rgba(0,0,0,0.5)] backdrop-blur-xl">
+                  <div className="overflow-hidden rounded-2xl border border-white/15">
+                    <img
+                      src="/images/research-flow.jpg"
+                      alt="Research Flow AI interview showcase"
+                      className="aspect-[16/10] w-full object-cover"
+                    />
                   </div>
                 </div>
               </TiltCard>

@@ -5,15 +5,16 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowRight,
-  BarChart3,
   Check,
+  ChevronDown,
   GripVertical,
-  Keyboard,
-  Layers,
+  Menu,
   Sparkles,
   Star,
+  X,
 } from "lucide-react";
 import type { PublicForm } from "@/shared/types/api";
+import { FyLogo } from "@/shared/ui/FyLogo";
 import { FormRunner } from "@/features/respondent/FormRunner";
 import { FeelformAssistantWidget } from "./FeelformAssistantWidget";
 import { LandingShowcaseSections } from "./LandingShowcaseSections";
@@ -96,48 +97,200 @@ const SHOWCASE_TABS = [
   },
 ] as const;
 
+const NAV_MENUS = [
+  {
+    label: "Platform",
+    items: [
+      { title: "Form Builder", desc: "Drag-and-drop 8 question types", href: "/forms" },
+      { title: "Interactive Flow", desc: "One-question-at-a-time runner", href: "#showcase" },
+      { title: "Results & AI Insights", desc: "Charts, CSV export & Groq summaries", href: "#features" },
+    ],
+  },
+  {
+    label: "Solutions",
+    items: [
+      { title: "Product Feedback", desc: "Collect ratings & qualitative notes", href: "/f/product-feedback-demo" },
+      { title: "Event Registration", desc: "RSVPs, tracks & guest counts", href: "/f/event-registration-demo" },
+    ],
+  },
+  {
+    label: "Resources",
+    items: [
+      { title: "Live Templates", desc: "Try published forms instantly", href: "#templates" },
+      { title: "Creator Workspace", desc: "Manage, publish & share forms", href: "/forms" },
+    ],
+  },
+] as const;
+
 export function LandingPage() {
   const [activeTab, setActiveTab] = useState(0);
+  const [bannerVisible, setBannerVisible] = useState(true);
+  const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
     <div className="min-h-screen bg-[#1E1B24] text-white selection:bg-purple-500/40">
-      {/* Sticky Top Navbar */}
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#1E1B24]/85 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <Link href="/" className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-sm font-bold text-[#191919]">
-              F
+      {/* Top Dismissible Announcement Bar */}
+      {bannerVisible && (
+        <div className="relative z-50 border-b border-white/10 bg-[#15121A] px-4 py-2 text-center text-xs text-white/85">
+          <div className="mx-auto flex max-w-6xl items-center justify-center gap-2 pr-6">
+            <span>
+              Conversational forms with Groq AI &amp; Supabase Postgres support.
             </span>
-            <span className="text-lg font-semibold tracking-tight">Feelform</span>
-          </Link>
-
-          <nav className="hidden items-center gap-7 text-sm font-medium text-white/75 md:flex">
-            <a href="#showcase" className="transition-colors hover:text-white">
-              Platform
-            </a>
-            <a href="#features" className="transition-colors hover:text-white">
-              Features
-            </a>
-            <a href="#templates" className="transition-colors hover:text-white">
-              Live Demos
-            </a>
-          </nav>
-
-          <div className="flex items-center gap-3">
             <Link
               href="/forms"
-              className="hidden text-sm font-medium text-white/80 transition-colors hover:text-white sm:inline-block"
+              className="font-semibold text-purple-300 underline decoration-purple-400/50 underline-offset-4 hover:text-white"
+            >
+              Open Workspace
+            </Link>
+          </div>
+          <button
+            type="button"
+            aria-label="Dismiss announcement"
+            onClick={() => setBannerVisible(false)}
+            className="absolute right-3 top-1/2 -translate-y-1/2 rounded p-1 text-white/50 hover:bg-white/10 hover:text-white"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* Sticky Typeform-Style Navbar with Block Fy Logo */}
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#1E1B24]/90 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
+          {/* Left: Block Fy Logo + Wordmark + Dropdown Nav */}
+          <div className="flex items-center gap-8">
+            <Link href="/" className="flex items-center gap-2.5">
+              <FyLogo size={32} />
+              <span className="text-[17px] font-semibold tracking-tight">
+                Feelform
+              </span>
+            </Link>
+
+            <nav className="hidden items-center gap-1 lg:flex">
+              {NAV_MENUS.map((menu) => {
+                const isOpen = openDropdown === menu.label;
+                return (
+                  <div
+                    key={menu.label}
+                    className="relative"
+                    onMouseEnter={() => setOpenDropdown(menu.label)}
+                    onMouseLeave={() => setOpenDropdown(null)}
+                  >
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setOpenDropdown(isOpen ? null : menu.label)
+                      }
+                      className="inline-flex items-center gap-1 rounded-md px-3 py-2 text-[14px] font-medium text-white/85 transition-colors hover:bg-white/[0.06] hover:text-white"
+                    >
+                      <span>{menu.label}</span>
+                      <ChevronDown
+                        className={`h-3.5 w-3.5 transition-transform duration-150 ${
+                          isOpen ? "rotate-180" : ""
+                        }`}
+                      />
+                    </button>
+
+                    <AnimatePresence>
+                      {isOpen && (
+                        <motion.div
+                          initial={{ opacity: 0, y: 6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: 4 }}
+                          transition={{ duration: 0.15 }}
+                          className="absolute left-0 top-full z-50 mt-1 w-64 rounded-xl border border-white/15 bg-[#1B1821]/95 p-2 shadow-2xl backdrop-blur-xl"
+                        >
+                          {menu.items.map((item) => (
+                            <Link
+                              key={item.title}
+                              href={item.href}
+                              onClick={() => setOpenDropdown(null)}
+                              className="block rounded-lg px-3 py-2.5 transition-colors hover:bg-white/[0.08]"
+                            >
+                              <div className="text-[13px] font-semibold text-white">
+                                {item.title}
+                              </div>
+                              <div className="mt-0.5 text-[11.5px] text-[#B5B0BE]">
+                                {item.desc}
+                              </div>
+                            </Link>
+                          ))}
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                );
+              })}
+
+              <a
+                href="#templates"
+                className="rounded-md px-3 py-2 text-[14px] font-medium text-white/85 transition-colors hover:bg-white/[0.06] hover:text-white"
+              >
+                Templates
+              </a>
+            </nav>
+          </div>
+
+          {/* Right: Workspace + Secondary Bordered CTA + Primary White CTA */}
+          <div className="flex items-center gap-2.5">
+            <Link
+              href="/forms"
+              className="hidden px-3 py-1.5 text-[14px] font-medium text-white/85 transition-colors hover:text-white sm:inline-block"
             >
               Workspace
             </Link>
             <Link
-              href="/forms"
-              className="rounded-md bg-white px-4 py-2 text-sm font-semibold text-[#191919] transition-all duration-200 hover:rounded-xl hover:bg-white/90"
+              href="/f/product-feedback-demo"
+              className="hidden rounded-[6px] px-3.5 py-1.5 text-[14px] font-medium text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.4)] transition-all duration-200 hover:rounded-[10px] hover:bg-white/[0.08] md:inline-block"
             >
-              Get started
+              Live demo
             </Link>
+            <Link
+              href="/forms"
+              className="rounded-[6px] bg-white px-3.5 py-1.5 text-[14px] font-semibold text-[#191919] transition-all duration-200 hover:rounded-[10px] hover:bg-white/90"
+            >
+              Sign up
+            </Link>
+            <button
+              type="button"
+              aria-label="Toggle navigation menu"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              className="rounded-md p-2 text-white/80 hover:bg-white/10 lg:hidden"
+            >
+              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
           </div>
         </div>
+
+        {/* Mobile Drawer */}
+        {mobileMenuOpen && (
+          <div className="border-t border-white/10 bg-[#1B1821] px-4 py-4 lg:hidden">
+            <div className="space-y-2 text-sm">
+              <Link
+                href="/forms"
+                onClick={() => setMobileMenuOpen(false)}
+                className="block rounded-lg px-3 py-2 font-medium hover:bg-white/10"
+              >
+                Creator Workspace
+              </Link>
+              <a
+                href="#showcase"
+                onClick={() => setMobileMenuOpen(false)}
+                className="block rounded-lg px-3 py-2 font-medium hover:bg-white/10"
+              >
+                Platform Showcase
+              </a>
+              <a
+                href="#templates"
+                onClick={() => setMobileMenuOpen(false)}
+                className="block rounded-lg px-3 py-2 font-medium hover:bg-white/10"
+              >
+                Live Templates
+              </a>
+            </div>
+          </div>
+        )}
       </header>
 
       {/* Dark Plum Hero */}
@@ -434,10 +587,8 @@ export function LandingPage() {
       <footer className="border-t border-white/10 bg-[#191919] py-16 text-white">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 px-4 text-center sm:flex-row sm:px-6 sm:text-left">
           <div>
-            <div className="flex items-center justify-center gap-2 sm:justify-start">
-              <span className="flex h-7 w-7 items-center justify-center rounded-md bg-white text-xs font-bold text-[#191919]">
-                F
-              </span>
+            <div className="flex items-center justify-center gap-2.5 sm:justify-start">
+              <FyLogo size={28} />
               <span className="font-semibold">Feelform</span>
             </div>
             <p className="mt-2 text-xs text-white/60">

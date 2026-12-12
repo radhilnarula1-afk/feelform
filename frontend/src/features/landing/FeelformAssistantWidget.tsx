@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowUp, Loader2, X } from "lucide-react";
 import { apiFetch } from "@/shared/lib/api";
+import { FyLogo } from "@/shared/ui/FyLogo";
 
 interface ChatMessage {
   role: "user" | "assistant";
@@ -15,19 +16,6 @@ const STARTER_QUESTIONS = [
   "How does the respondent flow work?",
   "What demo forms are live right now?",
 ];
-
-function FyBlockLogo({ size = 34 }: { size?: number }) {
-  return (
-    <div
-      style={{ width: size, height: size }}
-      className="relative flex shrink-0 items-center justify-center rounded-[10px] border border-white/25 bg-gradient-to-b from-[#2C2C2E] to-[#161618] shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_4px_12px_rgba(0,0,0,0.35)]"
-    >
-      <span className="select-none text-[15px] font-bold lowercase tracking-[-0.04em] text-white">
-        fy
-      </span>
-    </div>
-  );
-}
 
 export function FeelformAssistantWidget() {
   const [open, setOpen] = useState(false);
@@ -84,7 +72,7 @@ export function FeelformAssistantWidget() {
               {/* Glassmorphic Header */}
               <div className="flex items-center justify-between border-b border-white/10 bg-[#1C1C1E]/80 px-4 py-3 backdrop-blur-xl">
                 <div className="flex items-center gap-3">
-                  <FyBlockLogo size={34} />
+                  <FyLogo size={34} />
                   <div>
                     <div className="flex items-center gap-1.5 text-[14px] font-semibold tracking-tight text-white">
                       <span>Ask Fy</span>
@@ -184,7 +172,7 @@ export function FeelformAssistantWidget() {
         onClick={() => setOpen((prev) => !prev)}
         className="group flex items-center gap-2.5 rounded-2xl border border-white/25 bg-white/12 p-1.5 pr-4 text-[13px] font-semibold tracking-tight text-white shadow-[0_12px_40px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.28)] backdrop-blur-2xl transition-all duration-200 hover:scale-[1.02] hover:bg-white/18"
       >
-        <FyBlockLogo size={32} />
+        <FyLogo size={32} />
         <span>Ask Fy</span>
       </button>
     </div>

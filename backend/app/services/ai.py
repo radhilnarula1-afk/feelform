@@ -211,16 +211,23 @@ def generate_image_with_cloudflare(prompt: str) -> dict[str, str]:
             status_code=503,
         )
 
-    model = settings.cloudflare_image_model.strip() or "@cf/black-forest-labs/flux-1-schnell"
+    model = settings.cloudflare_image_model.strip() or "@cf/black-forest-labs/flux-2-klein-4b"
     url = f"https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/run/{model}"
 
     try:
         with httpx.Client(timeout=45.0) as client:
-            res = client.post(
-                url,
-                headers={"Authorization": f"Bearer {api_token}"},
-                json={"prompt": prompt.strip(), "steps": 4},
-            )
+            if "flux-2" in model:
+                res = client.post(
+                    url,
+                    headers={"Authorization": f"Bearer {api_token}"},
+                    files={"prompt": (None, prompt.strip())},
+                )
+            else:
+                res = client.post(
+                    url,
+                    headers={"Authorization": f"Bearer {api_token}"},
+                    json={"prompt": prompt.strip(), "steps": 4},
+                )
     except httpx.HTTPError as exc:
         raise AppError("AI_ERROR", f"Could not reach Cloudflare Workers AI: {exc}", status_code=502) from exc
 
@@ -413,16 +420,23 @@ def generate_image_with_cloudflare(prompt: str) -> dict[str, str]:
             status_code=503,
         )
 
-    model = settings.cloudflare_image_model.strip() or "@cf/black-forest-labs/flux-1-schnell"
+    model = settings.cloudflare_image_model.strip() or "@cf/black-forest-labs/flux-2-klein-4b"
     url = f"https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/run/{model}"
 
     try:
         with httpx.Client(timeout=45.0) as client:
-            res = client.post(
-                url,
-                headers={"Authorization": f"Bearer {api_token}"},
-                json={"prompt": prompt.strip(), "steps": 4},
-            )
+            if "flux-2" in model:
+                res = client.post(
+                    url,
+                    headers={"Authorization": f"Bearer {api_token}"},
+                    files={"prompt": (None, prompt.strip())},
+                )
+            else:
+                res = client.post(
+                    url,
+                    headers={"Authorization": f"Bearer {api_token}"},
+                    json={"prompt": prompt.strip(), "steps": 4},
+                )
     except httpx.HTTPError as exc:
         raise AppError("AI_ERROR", f"Could not reach Cloudflare Workers AI: {exc}", status_code=502) from exc
 

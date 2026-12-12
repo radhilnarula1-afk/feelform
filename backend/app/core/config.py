@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     groq_model: str = "openai/gpt-oss-120b"
     cloudflare_account_id: str = ""
     cloudflare_api_token: str = ""
-    cloudflare_image_model: str = "@cf/black-forest-labs/flux-1-schnell"
+    cloudflare_image_model: str = "@cf/black-forest-labs/flux-2-klein-4b"
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

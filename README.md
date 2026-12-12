@@ -96,6 +96,23 @@ npm run build
 
 ---
 
+## Deployment
+
+### Backend (Render)
+1. Create a **New Blueprint** or **Web Service** on Render pointing to `https://github.com/radhilnarula1-afk/feelform` (uses [render.yaml](render.yaml) with `rootDir: backend`).
+2. Set environment variables:
+   - `DATABASE_URL`: your Supabase Postgres URI (`postgresql+psycopg://...`) or mount a persistent disk for SQLite.
+   - `FRONTEND_ORIGIN`: your deployed Vercel URL (e.g. `https://feelform.vercel.app`).
+   - `PUBLIC_BASE_URL`: your deployed Vercel URL.
+   - `GROQ_API_KEY`: optional, for AI insights & RAG assistant.
+
+### Frontend (Vercel)
+1. Import `https://github.com/radhilnarula1-afk/feelform` in Vercel with **Root Directory** set to `frontend`.
+2. Add environment variable `NEXT_PUBLIC_API_URL` pointing to your deployed Render backend URL (no trailing slash).
+3. Deploy.
+
+---
+
 ## Assumptions & Limitations
 
 - Single default logged-in creator (no creator auth), as permitted by the assignment brief.

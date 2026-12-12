@@ -72,7 +72,6 @@ export function BuilderShell({ formId }: { formId: string }) {
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
     apiFetch<FormDetail>(`/forms/${formId}`)
       .then((data) => {
         if (!cancelled) {

@@ -596,13 +596,10 @@ export function LandingShowcaseSections() {
             <div className="lg:col-span-7">
               <TiltCard>
                 <div className="relative mx-auto max-w-lg rounded-3xl border border-white/15 bg-white/[0.04] p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_30px_80px_rgba(0,0,0,0.5)] backdrop-blur-xl">
-                  <div className="overflow-hidden rounded-2xl border border-white/15">
-                    <img
-                      src="/images/research-flow.jpg"
-                      alt="Research Flow AI interview showcase"
-                      className="aspect-[16/10] w-full object-cover"
-                    />
-                  </div>
+                  <ViewportAudioVideo
+                    src="/videos/research-flow.mp4"
+                    poster="/images/research-flow.jpg"
+                  />
                 </div>
               </TiltCard>
             </div>

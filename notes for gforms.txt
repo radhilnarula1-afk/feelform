@@ -1,0 +1,32 @@
+NOTES & RECOMMENDATIONS FOR GOOGLE FORM SUBMISSION (FEELFORM)
+==============================================================
+
+1. AI-Generated Context-Aware Image Tool (Cloudflare Workers AI)
+-----------------------------------------------------------------
+We integrated an AI image generation tool directly inside the Form Builder's Media Gallery (powered by Cloudflare Workers AI - @cf/black-forest-labs/flux-2-klein-4b), alongside direct laptop file uploads (drag-and-drop) and a reusable "My gallery" tab.
+
+Why this is necessary:
+When building a survey or feedback form, creators rarely have the time to search for stock photos or design custom graphics that match the exact context of their questions. By auto-suggesting a prompt from the form title and question and generating an image on the spot, creators can immediately apply cohesive, context-matched visuals to their forms without leaving the builder.
+
+
+2. iPhone Mobile Preview Frame (Desktop & Mobile Switcher)
+----------------------------------------------------------
+In the fullscreen Preview mode, we added a floating toolbar (Close | Desktop / Mobile | Restart) and built a clean iPhone outline frame for the Mobile preview.
+
+Why this matters:
+Instead of showing a generic cropped box, the iPhone wireframe preview gives creators an accurate, real-world visualization of how their conversational form will actually look, fit, and read on a respondent's phone screen before publishing.
+
+
+3. Additional Features Built Beyond Core Requirements
+-----------------------------------------------------
+- Live AI Form Generator ("What would you like to create?") & Live 4-Pane AI Copilot Sidebar with 1-click Undo (powered by Groq).
+- 15 Question Types (Short/Long text, Multiple choice, Dropdown, Email, Number, Yes/No, Rating, Opinion Scale, NPS, Statement, Date, Phone, Website, Legal/Consent).
+- Conditional Logic Jumps, @recall Answer Piping, and Hidden Fields (URL parameters).
+- Custom Themes & Branding (6 preset themes, custom colors, font families, button corner radius).
+- Per-form Webhooks (with live Test endpoint) & Share/Embed snippets.
+- Analytics & Results: Views, Starts, Submissions, Completion Rate, Avg Completion Time, NPS Score calculation, CSV Export, and Groq AI Response Insights.
+- Dark Mode across Workspace, Builder, and Results.
+- Dedicated Feelform MCP page (/mcp) & slide-down navbar drawer.
+- Hosted live in production:
+  - Frontend (Vercel): https://feelform.vercel.app
+  - Backend (Render + SQLite): https://feelform.onrender.com

@@ -31,6 +31,7 @@ import {
   Palette,
   Play,
   Plus,
+  RotateCcw,
   Send,
   Settings2,
   Smartphone,
@@ -83,6 +84,7 @@ export function BuilderShell({ formId }: { formId: string }) {
   const [importText, setImportText] = useState("");
   const [importing, setImporting] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewKey, setPreviewKey] = useState(0);
   const [previewDevice, setPreviewDevice] = useState<"desktop" | "mobile">("desktop");
   const [publishModalOpen, setPublishModalOpen] = useState(false);
   const [logicOpen, setLogicOpen] = useState(false);
@@ -1095,24 +1097,80 @@ export function BuilderShell({ formId }: { formId: string }) {
         </div>
       )}
 
-      {/* Fullscreen Preview Modal */}
+      {/* Fullscreen Preview Modal (Typeform Floating Pill Toolbar) */}
       {previewOpen && (
-        <div className="fixed inset-0 z-50 flex flex-col bg-black">
-          <div className="flex h-12 shrink-0 items-center justify-between border-b border-white/10 bg-[#141218] px-4 text-white">
-            <span className="text-xs font-medium text-white/70">
-              Preview Mode — Submissions are not saved
-            </span>
-            <button
-              type="button"
-              onClick={() => setPreviewOpen(false)}
-              className="inline-flex items-center gap-1.5 rounded-md bg-white/10 px-3 py-1 text-xs font-medium hover:bg-white/20"
-            >
-              <X className="h-3.5 w-3.5" />
-              Close preview
-            </button>
+        <div className="fixed inset-0 z-50 flex flex-col bg-[#141218]">
+          {/* Floating Centered Pill Toolbar */}
+          <div className="pointer-events-none fixed inset-x-0 top-4 z-50 flex justify-center px-4">
+            <div className="pointer-events-auto inline-flex items-center gap-1 rounded-2xl border border-black/10 bg-white/95 px-2 py-1.5 text-[#191919] shadow-xl backdrop-blur-md">
+              <button
+                type="button"
+                aria-label="Close preview"
+                onClick={() => setPreviewOpen(false)}
+                className="flex h-8 w-8 items-center justify-center rounded-xl text-[#4c4c4c] hover:bg-[#f2f2f2] hover:text-[#191919]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+
+              <span className="mx-1 h-5 w-px bg-[#e5e4df]" />
+
+              <div className="flex items-center gap-0.5 rounded-xl bg-[#f2f2f2] p-0.5">
+                <button
+                  type="button"
+                  aria-label="Desktop preview"
+                  onClick={() => setPreviewDevice("desktop")}
+                  className={`flex h-7 w-8 items-center justify-center rounded-lg transition-colors ${
+                    previewDevice === "desktop"
+                      ? "bg-white text-[#191919] shadow-xs"
+                      : "text-[#6f6f6f] hover:text-[#191919]"
+                  }`}
+                >
+                  <Monitor className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Mobile preview"
+                  onClick={() => setPreviewDevice("mobile")}
+                  className={`flex h-7 w-8 items-center justify-center rounded-lg transition-colors ${
+                    previewDevice === "mobile"
+                      ? "bg-white text-[#191919] shadow-xs"
+                      : "text-[#6f6f6f] hover:text-[#191919]"
+                  }`}
+                >
+                  <Smartphone className="h-4 w-4" />
+                </button>
+              </div>
+
+              <span className="mx-1 h-5 w-px bg-[#e5e4df]" />
+
+              <button
+                type="button"
+                aria-label="Restart preview"
+                title="Restart preview"
+                onClick={() => setPreviewKey((k) => k + 1)}
+                className="flex h-8 w-8 items-center justify-center rounded-xl text-[#4c4c4c] hover:bg-[#f2f2f2] hover:text-[#191919]"
+              >
+                <RotateCcw className="h-4 w-4" />
+              </button>
+            </div>
           </div>
-          <div className="flex-1 overflow-y-auto">
-            <FormRunner form={publicFormData} mode="preview" />
+
+          <div
+            className={`flex-1 overflow-y-auto ${
+              previewDevice === "mobile"
+                ? "flex items-center justify-center bg-[#f4f3f6] px-4 pt-20 pb-8"
+                : ""
+            }`}
+          >
+            <div
+              className={
+                previewDevice === "mobile"
+                  ? "h-[740px] max-h-[82vh] w-[390px] overflow-hidden rounded-[36px] border-[8px] border-[#191919] shadow-2xl"
+                  : "min-h-full w-full"
+              }
+            >
+              <FormRunner key={previewKey} form={publicFormData} mode="preview" />
+            </div>
           </div>
         </div>
       )}

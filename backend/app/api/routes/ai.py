@@ -5,7 +5,12 @@ from sqlalchemy.orm import Session
 from app.api.routes.forms import _to_form_detail
 from app.db.session import get_db
 from app.schemas import FormDetailOut
-from app.services.ai import generate_form_from_prompt, generate_form_insights
+from app.services.ai import (
+    apply_ai_edit_to_form,
+    generate_form_from_prompt,
+    generate_form_insights,
+    restore_form_snapshot,
+)
 from app.services.rag import answer_feelform_question
 
 router = APIRouter(tags=["ai"])
@@ -17,6 +22,15 @@ class GenerateFormIn(BaseModel):
 
 class AssistantQueryIn(BaseModel):
     question: str = Field(min_length=2, max_length=500)
+
+
+class AiEditIn(BaseModel):
+    instruction: str = Field(min_length=2, max_length=1500)
+
+
+class RestoreSnapshotIn(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    questions: list[dict]
 
 
 @router.post("/ai/generate-form", response_model=FormDetailOut, status_code=status.HTTP_201_CREATED)
@@ -33,3 +47,21 @@ def handle_assistant_query(payload: AssistantQueryIn, db: Session = Depends(get_
 @router.post("/forms/{form_id}/ai-insights")
 def handle_form_insights(form_id: str, db: Session = Depends(get_db)):
     return generate_form_insights(db, form_id)
+
+
+@router.post("/forms/{form_id}/ai-edit")
+def handle_form_ai_edit(form_id: str, payload: AiEditIn, db: Session = Depends(get_db)):
+    result = apply_ai_edit_to_form(db, form_id, payload.instruction)
+    return {
+        "form": _to_form_detail(result["form"]),
+        "summary": result["summary"],
+        "steps_completed": result["steps_completed"],
+    }
+
+
+@router.post("/forms/{form_id}/ai-restore", response_model=FormDetailOut)
+def handle_form_ai_restore(
+    form_id: str, payload: RestoreSnapshotIn, db: Session = Depends(get_db)
+):
+    form = restore_form_snapshot(db, form_id, payload.title, payload.questions)
+    return _to_form_detail(form)

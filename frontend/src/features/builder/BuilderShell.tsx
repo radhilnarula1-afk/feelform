@@ -20,17 +20,21 @@ import {
 import { toast } from "sonner";
 import {
   ArrowLeft,
+  ArrowRight,
   Check,
   Eye,
   GitBranch,
   Globe,
+  Lightbulb,
   Loader2,
   Monitor,
   Palette,
+  Play,
   Plus,
+  Send,
   Settings2,
   Smartphone,
-  Webhook,
+  Sparkles,
   X,
 } from "lucide-react";
 import { apiFetch } from "@/shared/lib/api";
@@ -45,6 +49,7 @@ import {
 } from "@/question-types/registry";
 import type { BuilderSettingsProps } from "@/question-types/BuilderSettings";
 import { FormRunner } from "@/features/respondent/FormRunner";
+import { AiCopilotSidebar } from "./AiCopilotSidebar";
 import {
   ConnectWebhooksModal,
   DesignModal,
@@ -84,6 +89,7 @@ export function BuilderShell({ formId }: { formId: string }) {
   const [designOpen, setDesignOpen] = useState(false);
   const [connectOpen, setConnectOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [aiSidebarOpen, setAiSidebarOpen] = useState(true);
   const [publishing, setPublishing] = useState(false);
   const [rightTab, setRightTab] = useState<"question" | "form">("question");
 
@@ -360,11 +366,13 @@ export function BuilderShell({ formId }: { formId: string }) {
         <div className="flex min-w-0 items-center gap-3">
           <Link
             href="/forms"
-            className="rounded-md p-1.5 text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
+            className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
             title="Back to forms"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Forms</span>
           </Link>
+          <span className="text-xs text-[var(--ink-muted)]">&gt;</span>
           <input
             type="text"
             value={form.title}
@@ -374,7 +382,7 @@ export function BuilderShell({ formId }: { formId: string }) {
               if (title.trim()) scheduleFormSave({ title: title.trim() });
             }}
             aria-label="Form title"
-            className="w-44 truncate rounded border border-transparent px-2 py-1 text-sm font-semibold hover:border-[var(--border-subtle)] focus:border-[#191919] focus:outline-none sm:w-64"
+            className="w-36 truncate rounded border border-transparent px-2 py-1 text-sm font-semibold hover:border-[var(--border-subtle)] focus:border-[#191919] focus:outline-none sm:w-52"
           />
         </div>
 
@@ -422,6 +430,20 @@ export function BuilderShell({ formId }: { formId: string }) {
           </span>
           <button
             type="button"
+            onClick={() => {
+              if (form.status === "published") {
+                setPublishModalOpen(true);
+              } else {
+                void handlePublish();
+              }
+            }}
+            className="hidden items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-white px-3 py-1.5 text-xs font-medium hover:bg-[var(--bg-subtle)] sm:inline-flex"
+          >
+            <Send className="h-3.5 w-3.5" />
+            Share
+          </button>
+          <button
+            type="button"
             onClick={() => setPreviewOpen(true)}
             className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-white px-3 py-1.5 text-xs font-medium hover:bg-[var(--bg-subtle)]"
           >
@@ -450,89 +472,201 @@ export function BuilderShell({ formId }: { formId: string }) {
         </div>
       </header>
 
-      {/* 3-Pane Builder */}
+      {/* 4-Pane Typeform Builder */}
       <div className="flex flex-1 overflow-hidden">
-        {/* Left Pane: Question List */}
-        <aside className="flex w-56 shrink-0 flex-col border-r border-[var(--border-subtle)] bg-white xl:w-64">
-          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3">
-            <span className="text-xs font-semibold uppercase tracking-wider text-[var(--ink-secondary)]">
-              Questions ({form.questions.length})
-            </span>
-            <button
-              type="button"
-              onClick={() => setPickerOpen(true)}
-              className="inline-flex items-center gap-1 rounded-md bg-[#191919] px-2.5 py-1 text-xs font-medium text-white hover:bg-black/85"
+        {/* Pane 1: Live Feelform AI Copilot Sidebar */}
+        {aiSidebarOpen && (
+          <AiCopilotSidebar
+            form={form}
+            onFormUpdated={(updated) => setForm(updated)}
+            onCollapse={() => setAiSidebarOpen(false)}
+          />
+        )}
+
+        {/* Pane 2: Mode + Pages + Endings */}
+        <aside className="flex w-56 shrink-0 flex-col gap-2.5 overflow-y-auto border-r border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2.5 xl:w-64">
+          {/* Universal Mode Card */}
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-white px-3 py-2 text-xs font-medium text-[var(--ink-primary)]">
+            <select
+              aria-label="Form mode"
+              className="w-full bg-transparent text-xs font-semibold focus:outline-none"
+              defaultValue="universal"
             >
-              <Plus className="h-3.5 w-3.5" />
-              Add
-            </button>
+              <option value="universal">Universal mode</option>
+              <option value="lead">Lead qualification mode</option>
+              <option value="quiz">Knowledge quiz mode</option>
+            </select>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-3">
-            {form.questions.length === 0 ? (
-              <p className="py-8 text-center text-xs text-[var(--ink-muted)]">
-                No questions yet. Click &ldquo;Add&rdquo; to begin.
-              </p>
-            ) : (
-              <DndContext
-                sensors={sensors}
-                collisionDetection={closestCenter}
-                onDragEnd={(e) => void handleDragEnd(e)}
+          {/* Pages Card */}
+          <div className="flex flex-1 flex-col overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-white">
+            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-3.5 py-2.5">
+              <span className="text-xs font-semibold text-[var(--ink-primary)]">
+                Pages ({form.questions.length})
+              </span>
+              <button
+                type="button"
+                onClick={() => setPickerOpen(true)}
+                className="inline-flex items-center gap-1 rounded-md bg-[#262627] px-2 py-1 text-[11px] font-medium text-white hover:bg-[#191919]"
               >
-                <SortableContext
-                  items={form.questions.map((q) => q.id)}
-                  strategy={verticalListSortingStrategy}
+                <Plus className="h-3 w-3" />
+                Add
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-2.5">
+              {form.questions.length === 0 ? (
+                <p className="py-6 text-center text-xs text-[var(--ink-muted)]">
+                  No questions yet.
+                </p>
+              ) : (
+                <DndContext
+                  sensors={sensors}
+                  collisionDetection={closestCenter}
+                  onDragEnd={(e) => void handleDragEnd(e)}
                 >
-                  <ul className="space-y-1">
-                    {form.questions.map((q, idx) => (
-                      <QuestionListItem
-                        key={q.id}
-                        question={q}
-                        index={idx}
-                        selected={q.id === selectedQuestionId}
-                        onSelect={() => selectQuestion(q.id)}
-                        onDuplicate={() => void handleDuplicateQuestion(q.id)}
-                        onDelete={() => void handleDeleteQuestion(q.id)}
-                      />
-                    ))}
-                  </ul>
-                </SortableContext>
-              </DndContext>
-            )}
+                  <SortableContext
+                    items={form.questions.map((q) => q.id)}
+                    strategy={verticalListSortingStrategy}
+                  >
+                    <ul className="space-y-1">
+                      {form.questions.map((q, idx) => (
+                        <QuestionListItem
+                          key={q.id}
+                          question={q}
+                          index={idx}
+                          selected={q.id === selectedQuestionId}
+                          onSelect={() => selectQuestion(q.id)}
+                          onDuplicate={() => void handleDuplicateQuestion(q.id)}
+                          onDelete={() => void handleDeleteQuestion(q.id)}
+                        />
+                      ))}
+                    </ul>
+                  </SortableContext>
+                </DndContext>
+              )}
+              <button
+                type="button"
+                onClick={() => setPickerOpen(true)}
+                className="mt-2 flex w-full items-center justify-center gap-1 rounded-lg border border-dashed border-[var(--border-subtle)] py-1.5 text-[11px] font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)]"
+              >
+                <Plus className="h-3 w-3" />
+                Add content
+              </button>
+            </div>
+
+            <div className="border-t border-[var(--border-subtle)] p-2.5">
+              <button
+                type="button"
+                onClick={() => setLogicOpen(true)}
+                className="flex w-full items-center justify-between rounded-lg bg-[var(--bg-subtle)] px-2.5 py-2 text-left text-[11px] font-medium text-[var(--ink-primary)] hover:opacity-85"
+              >
+                <span className="flex items-center gap-1.5">
+                  <Lightbulb className="h-3.5 w-3.5 text-purple-600" />
+                  Personalize with branching
+                </span>
+                <ArrowRight className="h-3 w-3 text-[var(--ink-muted)]" />
+              </button>
+            </div>
           </div>
 
-          <div className="space-y-1.5 border-t border-[var(--border-subtle)] p-3">
+          {/* Endings Card */}
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-white p-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-[var(--ink-primary)]">
+                Endings
+              </span>
+              <button
+                type="button"
+                onClick={() => setRightTab("form")}
+                title="Edit ending"
+                className="rounded p-0.5 text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]"
+              >
+                <Plus className="h-3.5 w-3.5" />
+              </button>
+            </div>
             <button
               type="button"
-              onClick={() => setLogicOpen(true)}
-              className="flex w-full items-center justify-between rounded-lg bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]/70"
+              onClick={() => setRightTab("form")}
+              className="mt-2 flex w-full items-center gap-2 rounded-lg bg-[var(--bg-subtle)] px-2.5 py-2 text-left text-[11px] text-[var(--ink-primary)] hover:opacity-85"
             >
-              <span className="flex items-center gap-1.5 font-medium">
-                <GitBranch className="h-3.5 w-3.5" />
-                Logic &amp; Hidden Fields
+              <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded bg-white text-[10px] font-bold">
+                A
               </span>
-              <span className="rounded bg-white px-1.5 py-0.5 text-[10px] font-semibold">
-                {(form.settings?.logic?.length || 0) + (form.settings?.hiddenFields?.length || 0)}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setConnectOpen(true)}
-              className="flex w-full items-center justify-between rounded-lg bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--ink-primary)] hover:bg-[var(--bg-subtle)]/70"
-            >
-              <span className="flex items-center gap-1.5 font-medium">
-                <Webhook className="h-3.5 w-3.5" />
-                Webhooks
-              </span>
-              <span className="rounded bg-white px-1.5 py-0.5 text-[10px] font-semibold">
-                {form.settings?.webhooks?.length || 0}
+              <span className="truncate">
+                {form.settings?.thankYou?.title || "Thank you for your response!"}
               </span>
             </button>
           </div>
         </aside>
 
-        {/* Center Pane: Editor + Live Preview */}
-        <main className="flex min-w-0 flex-1 flex-col overflow-y-auto p-4 sm:p-6">
+        {/* Pane 3: Center Toolbar + Editor + Live Preview */}
+        <main className="flex min-w-0 flex-1 flex-col overflow-y-auto p-3 sm:p-5">
+          {/* Typeform Content Toolbar */}
+          <div className="mx-auto mb-4 flex w-full max-w-3xl flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-white px-3 py-2 shadow-2xs">
+            <div className="flex items-center gap-1.5">
+              {!aiSidebarOpen && (
+                <button
+                  type="button"
+                  onClick={() => setAiSidebarOpen(true)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-purple-200 bg-purple-50 px-2.5 py-1.5 text-xs font-semibold text-purple-700 hover:bg-purple-100"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Feelform AI
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setPickerOpen(true)}
+                className="inline-flex items-center gap-1 rounded-lg bg-[#262627] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#191919]"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Add content
+              </button>
+              <button
+                type="button"
+                onClick={() => setDesignOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]"
+              >
+                <Palette className="h-3.5 w-3.5" />
+                Design
+              </button>
+            </div>
+
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() =>
+                  setPreviewDevice((d) => (d === "desktop" ? "mobile" : "desktop"))
+                }
+                title="Toggle Desktop / Mobile preview"
+                className="rounded-lg p-1.5 text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)]"
+              >
+                {previewDevice === "mobile" ? (
+                  <Smartphone className="h-4 w-4" />
+                ) : (
+                  <Monitor className="h-4 w-4" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => setPreviewOpen(true)}
+                title="Fullscreen preview"
+                className="rounded-lg p-1.5 text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)]"
+              >
+                <Play className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setSettingsOpen(true)}
+                title="Form settings"
+                className="rounded-lg p-1.5 text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)]"
+              >
+                <Settings2 className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+
           {selectedQuestion ? (
             <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5">
               {/* Inline Question Title & Description Editor */}
@@ -654,7 +788,32 @@ export function BuilderShell({ formId }: { formId: string }) {
           <div className="flex-1 overflow-y-auto p-4">
             {rightTab === "question" ? (
               selectedQuestion ? (
-                <div className="space-y-6">
+                <div className="space-y-5">
+                  {/* Question Format Toggle (Text / Video) */}
+                  <div>
+                    <div className="mb-2 text-xs font-semibold text-[var(--ink-secondary)]">
+                      Question
+                    </div>
+                    <div className="grid grid-cols-2 rounded-lg bg-[var(--bg-subtle)] p-1 text-xs font-medium">
+                      <span className="rounded-md bg-white py-1.5 text-center font-semibold shadow-2xs">
+                        Text
+                      </span>
+                      <span className="py-1.5 text-center text-[var(--ink-muted)]">
+                        Video
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Answer Type */}
+                  <div>
+                    <div className="mb-1.5 text-xs font-semibold text-[var(--ink-secondary)]">
+                      Answer
+                    </div>
+                    <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-xs font-medium">
+                      {questionRegistry[selectedQuestion.type].label}
+                    </div>
+                  </div>
+
                   <label className="flex items-center justify-between">
                     <span className="text-sm font-medium">Required</span>
                     <input
@@ -689,6 +848,20 @@ export function BuilderShell({ formId }: { formId: string }) {
                       );
                     })()}
                   </div>
+
+                  <hr className="border-[var(--border-subtle)]" />
+
+                  <button
+                    type="button"
+                    onClick={() => setLogicOpen(true)}
+                    className="flex w-full items-center justify-between rounded-lg border border-[var(--border-subtle)] px-3 py-2 text-xs font-semibold hover:bg-[var(--bg-subtle)]"
+                  >
+                    <span className="flex items-center gap-1.5">
+                      <GitBranch className="h-3.5 w-3.5" />
+                      Logic
+                    </span>
+                    <Plus className="h-3.5 w-3.5" />
+                  </button>
                 </div>
               ) : (
                 <p className="text-xs text-[var(--ink-muted)]">

@@ -84,6 +84,20 @@ Rules:
 """
 
 
+def _extract_json_object(text: str) -> dict[str, Any]:
+    cleaned = text.strip()
+    if cleaned.startswith("```"):
+        cleaned = cleaned.split("\n", 1)[-1]
+        if cleaned.endswith("```"):
+            cleaned = cleaned[:-3]
+        cleaned = cleaned.strip()
+    start = cleaned.find("{")
+    end = cleaned.rfind("}")
+    if start != -1 and end != -1 and end > start:
+        cleaned = cleaned[start : end + 1]
+    return json.loads(cleaned)
+
+
 def _call_groq_json(system_prompt: str, user_prompt: str) -> dict[str, Any]:
     if not settings.groq_api_key.strip():
         raise AppError(
@@ -92,24 +106,29 @@ def _call_groq_json(system_prompt: str, user_prompt: str) -> dict[str, Any]:
             status_code=503,
         )
 
+    headers = {
+        "Authorization": f"Bearer {settings.groq_api_key.strip()}",
+        "Content-Type": "application/json",
+    }
+    payload_base: dict[str, Any] = {
+        "model": settings.groq_model,
+        "temperature": 0.35,
+        "max_tokens": 4096,
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ],
+    }
+
     try:
-        with httpx.Client(timeout=25.0) as client:
+        with httpx.Client(timeout=35.0) as client:
             res = client.post(
                 GROQ_API_URL,
-                headers={
-                    "Authorization": f"Bearer {settings.groq_api_key.strip()}",
-                    "Content-Type": "application/json",
-                },
-                json={
-                    "model": settings.groq_model,
-                    "response_format": {"type": "json_object"},
-                    "temperature": 0.4,
-                    "messages": [
-                        {"role": "system", "content": system_prompt},
-                        {"role": "user", "content": user_prompt},
-                    ],
-                },
+                headers=headers,
+                json={**payload_base, "response_format": {"type": "json_object"}},
             )
+            if res.status_code == 400 and "json_validate_failed" in res.text:
+                res = client.post(GROQ_API_URL, headers=headers, json=payload_base)
     except httpx.HTTPError as exc:
         raise AppError("AI_ERROR", f"Could not reach Groq API: {exc}", status_code=502) from exc
 
@@ -123,7 +142,7 @@ def _call_groq_json(system_prompt: str, user_prompt: str) -> dict[str, Any]:
     data = res.json()
     content = data.get("choices", [{}])[0].get("message", {}).get("content", "{}")
     try:
-        return json.loads(content)
+        return _extract_json_object(content)
     except json.JSONDecodeError as exc:
         raise AppError("AI_ERROR", "Groq returned invalid JSON", status_code=502) from exc
 
@@ -235,12 +254,29 @@ def apply_ai_edit_to_form(db: Session, form_id: str, instruction: str) -> dict[s
         raise AppError("AI_ERROR", "AI did not return updated questions", status_code=502)
 
     validated: list[tuple[str | None, QuestionCreateIn]] = []
-    for item in raw_questions[:20]:
+    for item in raw_questions[:25]:
         if not isinstance(item, dict):
             continue
         qid = item.get("id")
+        q_type = str(item.get("type") or "short_text")
+        q_settings = item.get("settings") if isinstance(item.get("settings"), dict) else {}
+        if q_type in ("multiple_choice", "dropdown") and not q_settings.get("choices"):
+            q_settings = {
+                **q_settings,
+                "choices": [
+                    {"id": "c1", "label": "Option 1"},
+                    {"id": "c2", "label": "Option 2"},
+                ],
+            }
+        normalized = {
+            "type": q_type,
+            "title": str(item.get("title") or "Untitled question")[:500],
+            "description": str(item.get("description") or "")[:1000],
+            "required": bool(item.get("required", False)),
+            "settings": q_settings,
+        }
         try:
-            q_in = QuestionCreateIn.model_validate(item)
+            q_in = QuestionCreateIn.model_validate(normalized)
             validated.append((str(qid) if isinstance(qid, str) and qid.strip() else None, q_in))
         except Exception:
             continue

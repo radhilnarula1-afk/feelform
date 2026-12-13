@@ -11,6 +11,7 @@ from app.services.ai import (
     generate_form_insights,
     generate_image_with_cloudflare,
     restore_form_snapshot,
+    transcribe_audio_with_groq,
 )
 from app.services.rag import answer_feelform_question
 
@@ -36,6 +37,11 @@ class RestoreSnapshotIn(BaseModel):
 
 class GenerateImageIn(BaseModel):
     prompt: str = Field(min_length=3, max_length=600)
+
+
+class TranscribeAudioIn(BaseModel):
+    audio_base64: str = Field(min_length=16)
+    mime_type: str = Field(default="audio/webm", max_length=80)
 
 
 @router.post("/ai/generate-form", response_model=FormDetailOut, status_code=status.HTTP_201_CREATED)
@@ -75,3 +81,8 @@ def handle_form_ai_restore(
 @router.post("/ai/generate-image")
 def handle_generate_image(payload: GenerateImageIn):
     return generate_image_with_cloudflare(payload.prompt)
+
+
+@router.post("/ai/transcribe")
+def handle_transcribe_audio(payload: TranscribeAudioIn):
+    return transcribe_audio_with_groq(payload.audio_base64, payload.mime_type)

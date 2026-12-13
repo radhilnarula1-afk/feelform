@@ -251,6 +251,53 @@ def generate_image_with_cloudflare(prompt: str) -> dict[str, str]:
     return {"data_url": f"data:{mime};base64,{encoded}"}
 
 
+def transcribe_audio_with_groq(audio_base64: str, mime_type: str = "audio/webm") -> dict[str, str]:
+    if not settings.groq_api_key.strip():
+        raise AppError(
+            "AI_NOT_CONFIGURED",
+            "GROQ_API_KEY is not configured. Add it to backend/.env to enable voice transcription.",
+            status_code=503,
+        )
+
+    raw_b64 = audio_base64.split(",", 1)[-1].strip()
+    try:
+        audio_bytes = base64.b64decode(raw_b64)
+    except Exception as exc:
+        raise AppError("VALIDATION_ERROR", "Invalid audio payload", status_code=422) from exc
+
+    if not audio_bytes:
+        raise AppError("VALIDATION_ERROR", "Empty audio recording", status_code=422)
+
+    ext = "webm"
+    if "mp4" in mime_type or "m4a" in mime_type:
+        ext = "m4a"
+    elif "wav" in mime_type:
+        ext = "wav"
+    elif "ogg" in mime_type:
+        ext = "ogg"
+
+    try:
+        with httpx.Client(timeout=30.0) as client:
+            res = client.post(
+                "https://api.groq.com/openai/v1/audio/transcriptions",
+                headers={"Authorization": f"Bearer {settings.groq_api_key.strip()}"},
+                data={"model": "whisper-large-v3-turbo", "response_format": "json"},
+                files={"file": (f"recording.{ext}", audio_bytes, mime_type)},
+            )
+    except httpx.HTTPError as exc:
+        raise AppError("AI_ERROR", f"Could not reach Groq Whisper API: {exc}", status_code=502) from exc
+
+    if res.status_code >= 400:
+        raise AppError(
+            "AI_ERROR",
+            f"Groq Whisper error ({res.status_code}): {res.text[:200]}",
+            status_code=502,
+        )
+
+    data = res.json()
+    return {"text": str(data.get("text") or "").strip()}
+
+
 def generate_form_insights(db: Session, form_id: str) -> dict[str, Any]:
     form = get_form_or_404(db, form_id)
     stats = compute_stats(db, form_id)
@@ -458,3 +505,50 @@ def generate_image_with_cloudflare(prompt: str) -> dict[str, str]:
     encoded = base64.b64encode(res.content).decode("ascii")
     mime = content_type.split(";")[0].strip() or "image/png"
     return {"data_url": f"data:{mime};base64,{encoded}"}
+
+
+def transcribe_audio_with_groq(audio_base64: str, mime_type: str = "audio/webm") -> dict[str, str]:
+    if not settings.groq_api_key.strip():
+        raise AppError(
+            "AI_NOT_CONFIGURED",
+            "GROQ_API_KEY is not configured. Add it to backend/.env to enable voice transcription.",
+            status_code=503,
+        )
+
+    raw_b64 = audio_base64.split(",", 1)[-1].strip()
+    try:
+        audio_bytes = base64.b64decode(raw_b64)
+    except Exception as exc:
+        raise AppError("VALIDATION_ERROR", "Invalid audio payload", status_code=422) from exc
+
+    if not audio_bytes:
+        raise AppError("VALIDATION_ERROR", "Empty audio recording", status_code=422)
+
+    ext = "webm"
+    if "mp4" in mime_type or "m4a" in mime_type:
+        ext = "m4a"
+    elif "wav" in mime_type:
+        ext = "wav"
+    elif "ogg" in mime_type:
+        ext = "ogg"
+
+    try:
+        with httpx.Client(timeout=30.0) as client:
+            res = client.post(
+                "https://api.groq.com/openai/v1/audio/transcriptions",
+                headers={"Authorization": f"Bearer {settings.groq_api_key.strip()}"},
+                data={"model": "whisper-large-v3-turbo", "response_format": "json"},
+                files={"file": (f"recording.{ext}", audio_bytes, mime_type)},
+            )
+    except httpx.HTTPError as exc:
+        raise AppError("AI_ERROR", f"Could not reach Groq Whisper API: {exc}", status_code=502) from exc
+
+    if res.status_code >= 400:
+        raise AppError(
+            "AI_ERROR",
+            f"Groq Whisper error ({res.status_code}): {res.text[:200]}",
+            status_code=502,
+        )
+
+    data = res.json()
+    return {"text": str(data.get("text") or "").strip()}

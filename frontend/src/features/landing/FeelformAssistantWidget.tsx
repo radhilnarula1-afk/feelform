@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowUp, Loader2, X } from "lucide-react";
+import { ArrowUp, Loader2, Mic, MicOff, X } from "lucide-react";
 import { apiFetch } from "@/shared/lib/api";
+import { useVoiceInput } from "@/shared/lib/useVoiceInput";
 import { FyLogo } from "@/shared/ui/FyLogo";
 
 interface ChatMessage {
@@ -21,6 +22,7 @@ export function FeelformAssistantWidget() {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const { listening, toggleListening } = useVoiceInput((text) => setInput(text));
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: "assistant",
@@ -145,11 +147,24 @@ export function FeelformAssistantWidget() {
                 }}
                 className="flex items-center gap-2 border-t border-white/10 bg-[#1C1C1E] p-3"
               >
+                <button
+                  type="button"
+                  onClick={toggleListening}
+                  aria-label={listening ? "Stop listening" : "Speak with Fy"}
+                  title={listening ? "Stop listening" : "Speak with Fy"}
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-all ${
+                    listening
+                      ? "animate-pulse bg-rose-500 text-white"
+                      : "bg-[#262629] text-white/75 hover:bg-white/15 hover:text-white"
+                  }`}
+                >
+                  {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                </button>
                 <input
                   type="text"
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
-                  placeholder="Message Fy..."
+                  placeholder={listening ? "Listening... speak now" : "Message Fy..."}
                   className="w-full rounded-xl border border-white/10 bg-[#262629] px-3.5 py-2 text-[13px] text-white placeholder:text-white/45 focus:border-white/30 focus:outline-none"
                 />
                 <button

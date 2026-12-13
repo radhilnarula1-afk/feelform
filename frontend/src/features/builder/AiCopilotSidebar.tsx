@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Loader2,
   Mic,
+  MicOff,
   Minimize2,
   MoreHorizontal,
   Plus,
@@ -14,6 +15,7 @@ import {
   Undo2,
 } from "lucide-react";
 import { apiFetch } from "@/shared/lib/api";
+import { useVoiceInput } from "@/shared/lib/useVoiceInput";
 import type { FormDetail } from "@/shared/types/api";
 import type { Question } from "@/shared/types/question";
 
@@ -48,6 +50,7 @@ export function AiCopilotSidebar({
   const [turns, setTurns] = useState<CopilotTurn[]>([]);
   const [showQuick, setShowQuick] = useState(false);
   const [restoringId, setRestoringId] = useState<string | null>(null);
+  const { listening, toggleListening } = useVoiceInput((text) => setInput(text));
 
   const handleSend = async (override?: string) => {
     const instruction = (override ?? input).trim();
@@ -252,17 +255,27 @@ export function AiCopilotSidebar({
                   void handleSend();
                 }
               }}
-              placeholder="Ask Feelform AI"
+              placeholder={listening ? "Listening... speak now" : "Ask Feelform AI"}
               className="w-full resize-none bg-transparent text-xs text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:outline-none"
             />
             <div className="mt-1.5 flex items-center justify-between">
               <div className="flex items-center gap-1 text-[var(--ink-muted)]">
                 <button
                   type="button"
-                  title="Dictation"
-                  className="rounded p-1 hover:bg-[var(--bg-subtle)]"
+                  onClick={toggleListening}
+                  aria-label={listening ? "Stop listening" : "Speak with Fy"}
+                  title={listening ? "Stop listening" : "Speak with Fy"}
+                  className={`rounded p-1 transition-colors ${
+                    listening
+                      ? "animate-pulse bg-rose-500 text-white"
+                      : "hover:bg-[var(--bg-subtle)]"
+                  }`}
                 >
-                  <Mic className="h-3.5 w-3.5" />
+                  {listening ? (
+                    <MicOff className="h-3.5 w-3.5" />
+                  ) : (
+                    <Mic className="h-3.5 w-3.5" />
+                  )}
                 </button>
                 <button
                   type="button"

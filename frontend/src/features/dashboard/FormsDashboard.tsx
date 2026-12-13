@@ -22,6 +22,7 @@ import {
   List,
   Loader2,
   Mic,
+  MicOff,
   MoreHorizontal,
   Palette,
   Pencil,
@@ -32,6 +33,7 @@ import {
   X,
 } from "lucide-react";
 import { apiFetch } from "@/shared/lib/api";
+import { useVoiceInput } from "@/shared/lib/useVoiceInput";
 import { ThemeToggle } from "@/shared/ui/ThemeToggle";
 import type { FormDetail, FormSummary, PublishResult } from "@/shared/types/api";
 import { CreateFormStudio } from "./CreateFormStudio";
@@ -68,6 +70,8 @@ export function FormsDashboard() {
   const [askAiInput, setAskAiInput] = useState("");
   const [askAiAnswer, setAskAiAnswer] = useState<string | null>(null);
   const [askAiLoading, setAskAiLoading] = useState(false);
+  const { listening: askAiListening, toggleListening: toggleAskAiVoice } =
+    useVoiceInput((text) => setAskAiInput(text));
 
   const { data: forms = [], isLoading, isError, refetch } = useQuery({
     queryKey: ["forms"],
@@ -441,13 +445,29 @@ export function FormsDashboard() {
               }}
               className="flex items-center gap-1.5 rounded-xl border border-purple-300 bg-white px-2.5 py-2 shadow-[0_0_0_3px_rgba(168,85,247,0.1)]"
             >
-              <Mic className="h-3.5 w-3.5 shrink-0 text-[#6f6f6f]" />
+              <button
+                type="button"
+                onClick={toggleAskAiVoice}
+                aria-label={askAiListening ? "Stop listening" : "Speak with Fy"}
+                title={askAiListening ? "Stop listening" : "Speak with Fy"}
+                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md transition-colors ${
+                  askAiListening
+                    ? "animate-pulse bg-rose-500 text-white"
+                    : "text-[#6f6f6f] hover:bg-[#f2f2f2]"
+                }`}
+              >
+                {askAiListening ? (
+                  <MicOff className="h-3.5 w-3.5" />
+                ) : (
+                  <Mic className="h-3.5 w-3.5" />
+                )}
+              </button>
               <span className="h-4 w-px bg-[#e8e8e8]" />
               <input
                 type="text"
                 value={askAiInput}
                 onChange={(e) => setAskAiInput(e.target.value)}
-                placeholder="Ask Feelform AI"
+                placeholder={askAiListening ? "Listening... speak now" : "Ask Feelform AI"}
                 className="min-w-0 flex-1 bg-transparent text-xs text-[#191919] placeholder:text-[#847e85] focus:outline-none"
               />
               <button

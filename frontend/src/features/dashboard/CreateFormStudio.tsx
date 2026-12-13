@@ -7,9 +7,11 @@ import {
   HelpCircle,
   Loader2,
   Mic,
+  MicOff,
   Plus,
   Sparkles,
 } from "lucide-react";
+import { useVoiceInput } from "@/shared/lib/useVoiceInput";
 
 interface CreateFormStudioProps {
   onBack: () => void;
@@ -37,6 +39,7 @@ export function CreateFormStudio({
   const [prompt, setPrompt] = useState(initialPrompt);
   const [scratchTitleOpen, setScratchTitleOpen] = useState(false);
   const [scratchTitle, setScratchTitle] = useState("");
+  const { listening, toggleListening } = useVoiceInput((text) => setPrompt(text));
 
   const handleSubmitAI = () => {
     const clean = prompt.trim();
@@ -95,7 +98,7 @@ export function CreateFormStudio({
                   handleSubmitAI();
                 }
               }}
-              placeholder="Explain the goal of your form."
+              placeholder={listening ? "Listening... speak your form goal" : "Explain the goal of your form."}
               className="w-full resize-none bg-transparent text-sm leading-5 text-[#191919] placeholder:text-[#847e85] focus:outline-none"
             />
             <div className="mt-2 flex items-center justify-between">
@@ -114,10 +117,20 @@ export function CreateFormStudio({
                 </button>
                 <button
                   type="button"
-                  title="Voice input (use browser dictation)"
-                  className="flex h-7 w-7 items-center justify-center rounded-md text-[#6f6f6f] hover:bg-[#f2f2f2] hover:text-[#191919]"
+                  onClick={toggleListening}
+                  aria-label={listening ? "Stop listening" : "Speak with Fy"}
+                  title={listening ? "Stop listening" : "Speak with Fy"}
+                  className={`flex h-7 w-7 items-center justify-center rounded-md transition-colors ${
+                    listening
+                      ? "animate-pulse bg-rose-500 text-white"
+                      : "text-[#6f6f6f] hover:bg-[#f2f2f2] hover:text-[#191919]"
+                  }`}
                 >
-                  <Mic className="h-3.5 w-3.5" />
+                  {listening ? (
+                    <MicOff className="h-3.5 w-3.5" />
+                  ) : (
+                    <Mic className="h-3.5 w-3.5" />
+                  )}
                 </button>
                 <button
                   type="button"

@@ -116,6 +116,27 @@ The objective of this project is to faithfully recreate the Typeform experienceâ
 
 ## Architecture Overview
 
+Feelform separates a **Next.js App Router** client from a **layered FastAPI REST API** backed by **SQLite** (or PostgreSQL via `DATABASE_URL`):
+
+```mermaid
+flowchart LR
+    U["Creator & Respondent Browsers"] --> FE["Next.js 16 Frontend (Vercel)"]
+    FE -->|"REST / JSON"| API["FastAPI Routes (/api/*)"]
+    API --> SVC["Services (forms, validation, stats, ai, rag)"]
+    SVC --> DB[("SQLite / SQLAlchemy 2.0")]
+    SVC --> GROQ["Groq API (LLM, Whisper, Vision)"]
+    SVC --> CF["Cloudflare Workers AI (flux-2-klein-4b)"]
+    SVC -->|"POST submission payload"| WH["Per-Form Webhooks"]
+```
+
+- **Frontend (`frontend/src/`):**
+  - **Registry-Driven Question System (`question-types/registry.ts`):** Maps all 16 `QuestionType` keys to their default settings, `BuilderSettings` panel controls, and `RespondentInputs` components, keeping the builder shell and runner decoupled from individual question implementations.
+  - **Shared Conversational Runner (`features/respondent/FormRunner.tsx` + `formRunnerReducer.ts`):** Powers both the public `/f/[slug]` form and the builder's Desktop / iPhone Mobile previews, maintaining a navigation history stack for backward traversal across conditional logic jumps and `@q1` answer recall.
+  - **Builder State & Autosave (`features/builder/useBuilderStore.ts`):** Manages optimistic UI updates, debounced `PATCH` persistence, and undo snapshots for live AI edits.
+- **Backend (`backend/app/`):**
+  - **Routes -> Services -> Models:** HTTP contracts in `api/routes/` delegate to pure business logic in `services/` (server-side validation, stats/NPS computation, CSV sanitization, AI orchestration) over SQLAlchemy 2.0 models in `models.py`.
+  - **Soft-Deleted Questions:** Deleting a question sets `questions.deleted_at` instead of hard-deleting rows so historical `answers` remain intact in Results and CSV exports.
+
 ### Repository Folder Structure
 
 ```text

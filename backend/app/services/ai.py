@@ -65,12 +65,15 @@ Given the current form JSON (title and questions) and a user instruction, return
       "title": "Question text",
       "description": "Optional subtext or empty string",
       "required": true,
-      "settings": {}
+      "settings": {},
+      "mediaPrompt": "Optional: concise visual prompt ONLY when the user asks to add/generate a photo or image on this slide"
     }
   ]
 }
 Rules:
 - Preserve existing question IDs when keeping or tweaking existing questions.
+- If the user asks to add, generate, or attach a photo/image/picture to any slide or question (e.g. "add a photo in the second slide"), NEVER write markdown image links like ![...](https://example.com/...) in "description". Instead, set "mediaPrompt" on those target question(s) to a clean, descriptive visual prompt tailored to the form title and question.
+- Preserve existing settings.mediaUrl on questions you are not changing.
 - Follow the exact settings schema for each question type:
   - multiple_choice: {"choices": [{"id": "c1", "label": "..."}], "allowMultiple": false}
   - dropdown: {"choices": [{"id": "c1", "label": "..."}], "placeholder": "Select an option"}
@@ -337,7 +340,11 @@ def apply_ai_edit_to_form(db: Session, form_id: str, instruction: str) -> dict[s
                 "title": q.title,
                 "description": q.description or "",
                 "required": q.required,
-                "settings": q.settings or {},
+                "settings": {
+                    k: v
+                    for k, v in (q.settings or {}).items()
+                    if k != "mediaUrl"
+                },
             }
             for q in live
         ],
@@ -351,13 +358,30 @@ def apply_ai_edit_to_form(db: Session, form_id: str, instruction: str) -> dict[s
     if not isinstance(raw_questions, list) or not raw_questions:
         raise AppError("AI_ERROR", "AI did not return updated questions", status_code=502)
 
+    existing_map_for_media = {q.id: q for q in live}
     validated: list[tuple[str | None, QuestionCreateIn]] = []
     for item in raw_questions[:25]:
         if not isinstance(item, dict):
             continue
         qid = item.get("id")
         q_type = str(item.get("type") or "short_text")
-        q_settings = item.get("settings") if isinstance(item.get("settings"), dict) else {}
+        q_settings = dict(item.get("settings")) if isinstance(item.get("settings"), dict) else {}
+
+        # Preserve existing mediaUrl unless replaced
+        if isinstance(qid, str) and qid in existing_map_for_media:
+            old_media = (existing_map_for_media[qid].settings or {}).get("mediaUrl")
+            if old_media and not q_settings.get("mediaUrl"):
+                q_settings["mediaUrl"] = old_media
+
+        # Generate real Cloudflare AI image when AI requests mediaPrompt
+        media_prompt = item.get("mediaPrompt")
+        if isinstance(media_prompt, str) and media_prompt.strip():
+            try:
+                generated = generate_image_with_cloudflare(media_prompt.strip())
+                if generated.get("image_data_url"):
+                    q_settings["mediaUrl"] = generated["image_data_url"]
+            except AppError:
+                pass
         if q_type in ("multiple_choice", "dropdown") and not q_settings.get("choices"):
             q_settings = {
                 **q_settings,

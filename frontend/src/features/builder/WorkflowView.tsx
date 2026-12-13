@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   ArrowDownRight,
   Eye,
@@ -73,8 +73,67 @@ export function WorkflowView({
     form.questions[0]?.id ?? null
   );
   const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [isPanning, setIsPanning] = useState(false);
+  const [panMode, setPanMode] = useState(false);
+  const dragStartRef = useRef<{
+    x: number;
+    y: number;
+    panX: number;
+    panY: number;
+  } | null>(null);
   const [aiPrompt, setAiPrompt] = useState("");
   const [aiLoading, setAiLoading] = useState(false);
+
+  const resetView = () => {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+  };
+
+  const handleCanvasPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    const target = e.target as HTMLElement | null;
+    if (!panMode && target?.closest("button, input, textarea, select, a, [data-no-pan]")) {
+      return;
+    }
+    dragStartRef.current = {
+      x: e.clientX,
+      y: e.clientY,
+      panX: pan.x,
+      panY: pan.y,
+    };
+    setIsPanning(true);
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const handleCanvasPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragStartRef.current) return;
+    const dx = e.clientX - dragStartRef.current.x;
+    const dy = e.clientY - dragStartRef.current.y;
+    setPan({
+      x: dragStartRef.current.panX + dx,
+      y: dragStartRef.current.panY + dy,
+    });
+  };
+
+  const handleCanvasPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragStartRef.current) return;
+    dragStartRef.current = null;
+    setIsPanning(false);
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+  };
+
+  const handleCanvasWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    if (e.ctrlKey || e.metaKey) {
+      e.preventDefault();
+      const delta = e.deltaY > 0 ? -0.08 : 0.08;
+      setZoom((z) => Math.min(1.6, Math.max(0.5, Number((z + delta).toFixed(2)))));
+    } else {
+      setPan((p) => ({ x: p.x - e.deltaX, y: p.y - e.deltaY }));
+    }
+  };
 
   const { listening, toggleListening } = useVoiceInput((text) =>
     setAiPrompt((prev) => (prev ? `${prev} ${text}` : text))
@@ -210,13 +269,21 @@ export function WorkflowView({
           </button>
         </div>
 
-        {/* Visual Flow Canvas */}
+        {/* Visual Flow Canvas (drag background or use Hand tool to pan) */}
         <div
-          className="relative flex-1 overflow-auto p-10"
+          onPointerDown={handleCanvasPointerDown}
+          onPointerMove={handleCanvasPointerMove}
+          onPointerUp={handleCanvasPointerUp}
+          onPointerCancel={handleCanvasPointerUp}
+          onWheel={handleCanvasWheel}
+          className={`relative flex-1 touch-none overflow-hidden p-10 select-none ${
+            isPanning ? "cursor-grabbing" : "cursor-grab"
+          }`}
           style={{
             backgroundImage:
-              "radial-gradient(rgba(161, 161, 170, 0.25) 1px, transparent 1px)",
-            backgroundSize: "20px 20px",
+              "radial-gradient(rgba(161, 161, 170, 0.28) 1px, transparent 1px)",
+            backgroundSize: `${20 * zoom}px ${20 * zoom}px`,
+            backgroundPosition: `${pan.x}px ${pan.y}px`,
           }}
         >
           {subTab !== "logic" && (
@@ -237,9 +304,11 @@ export function WorkflowView({
           )}
 
           <div
-            className="inline-flex min-w-max items-center gap-8 py-12 pr-24 transition-transform duration-150"
+            className={`inline-flex min-w-max items-center gap-8 py-12 pr-24 ${
+              isPanning ? "" : "transition-transform duration-150"
+            }`}
             style={{
-              transform: `scale(${zoom})`,
+              transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
               transformOrigin: "left center",
             }}
           >
@@ -469,7 +538,7 @@ export function WorkflowView({
           <button
             type="button"
             title="Fit to screen"
-            onClick={() => setZoom(1)}
+            onClick={resetView}
             className="flex h-7 w-7 items-center justify-center rounded-lg text-[#4c4c4c] hover:bg-[#f5f5f5] dark:text-white/80 dark:hover:bg-white/10"
           >
             <Maximize2 className="h-3.5 w-3.5" />
@@ -477,17 +546,23 @@ export function WorkflowView({
           <button
             type="button"
             title="Reset view"
-            onClick={() => setZoom(1)}
+            onClick={resetView}
             className="flex h-7 w-7 items-center justify-center rounded-lg text-[#4c4c4c] hover:bg-[#f5f5f5] dark:text-white/80 dark:hover:bg-white/10"
           >
             <RotateCcw className="h-3.5 w-3.5" />
           </button>
-          <span
-            title="Scroll canvas horizontally"
-            className="flex h-7 w-7 items-center justify-center rounded-lg text-[#6f6f6f] dark:text-white/60"
+          <button
+            type="button"
+            title={panMode ? "Disable grab-anywhere mode" : "Grab anywhere to pan"}
+            onClick={() => setPanMode((v) => !v)}
+            className={`flex h-7 w-7 items-center justify-center rounded-lg transition-colors ${
+              panMode
+                ? "bg-[#191919] text-white dark:bg-white dark:text-[#191919]"
+                : "text-[#6f6f6f] hover:bg-[#f5f5f5] dark:text-white/60 dark:hover:bg-white/10"
+            }`}
           >
             <Hand className="h-3.5 w-3.5" />
-          </span>
+          </button>
         </div>
       </div>
 

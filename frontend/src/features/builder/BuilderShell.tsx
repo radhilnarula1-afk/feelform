@@ -59,6 +59,7 @@ import {
   LogicModal,
   ShareEmbedModal,
 } from "./BuilderModals";
+import { ConnectView } from "./ConnectView";
 import { QuestionListItem } from "./QuestionListItem";
 import { WorkflowView } from "./WorkflowView";
 import { useBuilderStore } from "./useBuilderStore";
@@ -97,7 +98,7 @@ export function BuilderShell({ formId }: { formId: string }) {
   const [aiSidebarOpen, setAiSidebarOpen] = useState(true);
   const [publishing, setPublishing] = useState(false);
   const [rightTab, setRightTab] = useState<"question" | "form">("question");
-  const [workspaceView, setWorkspaceView] = useState<"content" | "workflow">("content");
+  const [workspaceView, setWorkspaceView] = useState<"content" | "workflow" | "connect">("content");
 
   const questionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const formTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -425,8 +426,12 @@ export function BuilderShell({ formId }: { formId: string }) {
           </button>
           <button
             type="button"
-            onClick={() => setConnectOpen(true)}
-            className="rounded-md px-3 py-1 text-xs font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+            onClick={() => setWorkspaceView("connect")}
+            className={`rounded-md px-3 py-1 text-xs transition-colors ${
+              workspaceView === "connect"
+                ? "bg-white font-semibold text-[#191919] shadow-sm"
+                : "font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+            }`}
           >
             Connect
           </button>
@@ -500,8 +505,16 @@ export function BuilderShell({ formId }: { formId: string }) {
             setPreviewKey((k) => k + 1);
             setPreviewOpen(true);
           }}
-          onOpenConnect={() => setConnectOpen(true)}
+          onOpenConnect={() => setWorkspaceView("connect")}
           onOpenSettings={() => setSettingsOpen(true)}
+          onUpdateSettings={(nextSettings) => {
+            updateFormMeta({ settings: nextSettings });
+            scheduleFormSave({ settings: nextSettings });
+          }}
+        />
+      ) : workspaceView === "connect" ? (
+        <ConnectView
+          form={form}
           onUpdateSettings={(nextSettings) => {
             updateFormMeta({ settings: nextSettings });
             scheduleFormSave({ settings: nextSettings });

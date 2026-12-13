@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
@@ -97,9 +97,18 @@ const SHOWCASE_TABS = [
 
 export function LandingPage() {
   const [activeTab, setActiveTab] = useState(0);
+  const [showcasePaused, setShowcasePaused] = useState(false);
   const [builderPreviewIdx, setBuilderPreviewIdx] = useState(1);
   const [bannerVisible, setBannerVisible] = useState(true);
   const reduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    if (reduceMotion || showcasePaused) return;
+    const timer = window.setInterval(() => {
+      setActiveTab((prev) => (prev + 1) % SHOWCASE_TABS.length);
+    }, 3000);
+    return () => window.clearInterval(timer);
+  }, [reduceMotion, showcasePaused]);
 
   return (
     <div className="min-h-screen bg-[#1E1B24] text-white selection:bg-purple-500/40">
@@ -200,7 +209,12 @@ export function LandingPage() {
           </motion.div>
 
           {/* 3-Card Interactive Switcher */}
-          <div id="showcase" className="mt-16 grid gap-4 text-left md:grid-cols-3">
+          <div
+            id="showcase"
+            onMouseEnter={() => setShowcasePaused(true)}
+            onMouseLeave={() => setShowcasePaused(false)}
+            className="mt-16 grid gap-4 text-left md:grid-cols-3"
+          >
             {SHOWCASE_TABS.map((tab, idx) => {
               const isActive = activeTab === idx;
               return (
@@ -225,8 +239,16 @@ export function LandingPage() {
                   </p>
                   {isActive && (
                     <motion.div
+                      key={`tab-progress-${tab.id}-${showcasePaused ? "paused" : "auto"}`}
                       layoutId="hero-tab-bar"
-                      className="absolute bottom-0 left-0 h-0.5 w-full bg-purple-400"
+                      className="absolute bottom-0 left-0 h-0.5 w-full origin-left bg-purple-400"
+                      initial={reduceMotion || showcasePaused ? { scaleX: 1 } : { scaleX: 0 }}
+                      animate={{ scaleX: 1 }}
+                      transition={
+                        reduceMotion || showcasePaused
+                          ? { duration: 0.25 }
+                          : { duration: 3, ease: "linear" }
+                      }
                     />
                   )}
                 </button>
@@ -235,7 +257,11 @@ export function LandingPage() {
           </div>
 
           {/* Interactive Stage */}
-          <div className="mt-6 overflow-hidden rounded-2xl border border-white/15 bg-[#15121A] shadow-2xl">
+          <div
+            onMouseEnter={() => setShowcasePaused(true)}
+            onMouseLeave={() => setShowcasePaused(false)}
+            className="mt-6 overflow-hidden rounded-2xl border border-white/15 bg-[#15121A] shadow-2xl"
+          >
             <div className="flex items-center justify-between border-b border-white/10 bg-white/[0.03] px-4 py-2.5 text-xs text-white/60">
               <div className="flex items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-white/20" />

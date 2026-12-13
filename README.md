@@ -95,14 +95,26 @@ The objective of this project is to faithfully recreate the Typeform experienceâ
 
 ## Application Screenshots
 
+### Landing Home Page (`/`)
+![Landing Home Page](docs/screenshots/00-landing-home.png)
+
 ### Workspace Dashboard (`/forms`)
 ![Workspace Dashboard](docs/screenshots/01-dashboard.png)
 
 ### 4-Pane Form Builder (`Content` & Live Preview)
 ![4-Pane Content Builder](docs/screenshots/02-builder-content.png)
 
+### iPhone Mobile Preview Frame (`Preview -> Mobile`)
+![iPhone Mobile Preview](docs/screenshots/09-iphone-mobile-preview.png)
+
 ### Visual Workflow & Conditional Logic Jumps (`Workflow`)
 ![Workflow Canvas](docs/screenshots/03-workflow-logic.png)
+
+### Connect: Integrations & Webhooks (`Connect`)
+![Connect Integrations](docs/screenshots/07-connect-integrations.png)
+
+### Share: Link Preview, QR Code & Embeds (`Share`)
+![Share Page](docs/screenshots/08-share-embed.png)
 
 ### One-Question-at-a-Time Respondent Flow (`/f/[slug]`)
 ![Public Respondent Flow](docs/screenshots/04-respondent-flow.png)

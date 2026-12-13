@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "sonner";
 import {
   ArrowLeft,
   ArrowUp,
@@ -37,8 +38,6 @@ export function CreateFormStudio({
   initialPrompt = "",
 }: CreateFormStudioProps) {
   const [prompt, setPrompt] = useState(initialPrompt);
-  const [scratchTitleOpen, setScratchTitleOpen] = useState(false);
-  const [scratchTitle, setScratchTitle] = useState("");
   const { listening, toggleListening } = useVoiceInput((text) => setPrompt(text));
 
   const handleSubmitAI = () => {
@@ -135,8 +134,9 @@ export function CreateFormStudio({
                 <button
                   type="button"
                   title="Start from scratch"
-                  onClick={() => setScratchTitleOpen(true)}
-                  className="flex h-7 w-7 items-center justify-center rounded-md text-[#6f6f6f] hover:bg-[#f2f2f2] hover:text-[#191919]"
+                  disabled={isCreatingScratch}
+                  onClick={() => onCreateScratch("Untitled form")}
+                  className="flex h-7 w-7 items-center justify-center rounded-md text-[#6f6f6f] hover:bg-[#f2f2f2] hover:text-[#191919] disabled:opacity-50"
                 >
                   <Plus className="h-3.5 w-3.5" />
                 </button>
@@ -167,57 +167,26 @@ export function CreateFormStudio({
           </div>
 
           {/* Bottom Action Row */}
-          {!scratchTitleOpen ? (
-            <div className="flex flex-wrap items-center justify-center gap-3">
-              <button
-                type="button"
-                disabled={isCreatingScratch}
-                onClick={() => onCreateScratch("Untitled form")}
-                className="h-9 rounded-lg border border-[#e2e2e4] bg-white px-5 text-xs font-semibold text-[#191919] shadow-2xs hover:bg-[#f5f5f5] disabled:opacity-50"
-              >
-                {isCreatingScratch ? "Creating..." : "Start from scratch"}
-              </button>
-              <button
-                type="button"
-                onClick={() => setScratchTitleOpen(true)}
-                className="h-9 rounded-lg bg-[#f2f2f2] px-4 text-xs font-medium text-[#3f3f3f] hover:bg-[#e8e8e8]"
-              >
-                Name &amp; create
-              </button>
-            </div>
-          ) : (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!scratchTitle.trim()) return;
-                onCreateScratch(scratchTitle.trim());
-              }}
-              className="flex items-center gap-2 rounded-xl border border-[#e2e2e4] bg-white p-2"
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              disabled={isCreatingScratch}
+              onClick={() => onCreateScratch("Untitled form")}
+              className="h-9 rounded-lg border border-[#e2e2e4] bg-white px-5 text-xs font-semibold text-[#191919] shadow-2xs hover:bg-[#f5f5f5] disabled:opacity-50"
             >
-              <input
-                autoFocus
-                type="text"
-                value={scratchTitle}
-                onChange={(e) => setScratchTitle(e.target.value)}
-                placeholder="Enter form title..."
-                className="flex-1 px-2 text-xs focus:outline-none"
-              />
-              <button
-                type="button"
-                onClick={() => setScratchTitleOpen(false)}
-                className="rounded-md px-2.5 py-1.5 text-xs text-[#6f6f6f] hover:bg-[#f2f2f2]"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={!scratchTitle.trim() || isCreatingScratch}
-                className="rounded-md bg-[#191919] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
-              >
-                {isCreatingScratch ? "Creating..." : "Create"}
-              </button>
-            </form>
-          )}
+              {isCreatingScratch ? "Creating..." : "Start from scratch"}
+            </button>
+            <button
+              type="button"
+              onClick={() => toast.info("Sync to CRM is coming soon!")}
+              className="inline-flex h-9 items-center gap-2 rounded-lg bg-[#f2f2f2] px-4 text-xs font-medium text-[#3f3f3f] hover:bg-[#e8e8e8]"
+            >
+              <span>Sync to CRM</span>
+              <span className="rounded-full bg-white px-1.5 py-0.5 text-[10px] font-semibold text-[#6f6f6f]">
+                Coming soon
+              </span>
+            </button>
+          </div>
         </div>
       </main>
     </div>

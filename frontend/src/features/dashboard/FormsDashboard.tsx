@@ -218,14 +218,14 @@ export function FormsDashboard() {
         <div className="flex h-14 items-center justify-between px-4">
           <Link
             href="/"
-            className="inline-flex h-10 items-center gap-2.5 rounded-lg px-1.5 hover:bg-[#f5f5f5]"
+            className="inline-flex h-10 items-center gap-2.5 rounded-lg px-1.5 hover:bg-[var(--bg-subtle)]"
           >
-            <span className="inline-flex h-8 w-2.5 rounded-full bg-[#191919]" />
+            <span className="inline-flex h-8 w-2.5 rounded-full bg-[#191919] dark:bg-white" />
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#2f6f5e] text-xs font-bold text-white">
               F
             </span>
-            <span className="text-sm font-semibold text-[#191919]">Feelform</span>
-            <ChevronDown className="h-4 w-4 text-[#6f6f6f]" />
+            <span className="text-sm font-semibold text-[var(--ink-primary)]">Feelform</span>
+            <ChevronDown className="h-4 w-4 text-[var(--ink-secondary)]" />
           </Link>
 
           <div className="flex items-center gap-2">

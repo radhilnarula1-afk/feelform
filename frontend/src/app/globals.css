@@ -69,7 +69,9 @@ html.dark .dark-adapt-root .bg-\[\#fafafa\] {
 }
 
 html.dark .dark-adapt-root .bg-\[\#f2f2f2\],
-html.dark .dark-adapt-root .bg-\[\#f5f5f5\] {
+html.dark .dark-adapt-root .bg-\[\#f5f5f5\],
+html.dark .dark-adapt-root .hover\:bg-\[\#f5f5f5\]:hover,
+html.dark .dark-adapt-root .hover\:bg-\[\#f2f2f2\]:hover {
   background-color: var(--bg-subtle) !important;
 }
 

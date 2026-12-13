@@ -60,6 +60,7 @@ import {
   ShareEmbedModal,
 } from "./BuilderModals";
 import { QuestionListItem } from "./QuestionListItem";
+import { WorkflowView } from "./WorkflowView";
 import { useBuilderStore } from "./useBuilderStore";
 
 export function BuilderShell({ formId }: { formId: string }) {
@@ -96,6 +97,7 @@ export function BuilderShell({ formId }: { formId: string }) {
   const [aiSidebarOpen, setAiSidebarOpen] = useState(true);
   const [publishing, setPublishing] = useState(false);
   const [rightTab, setRightTab] = useState<"question" | "form">("question");
+  const [workspaceView, setWorkspaceView] = useState<"content" | "workflow">("content");
 
   const questionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const formTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -392,13 +394,25 @@ export function BuilderShell({ formId }: { formId: string }) {
 
         {/* Center Tabs */}
         <nav className="hidden items-center gap-1 rounded-lg bg-[var(--bg-subtle)] p-1 md:flex">
-          <span className="rounded-md bg-white px-3 py-1 text-xs font-semibold shadow-sm">
-            Content
-          </span>
           <button
             type="button"
-            onClick={() => setLogicOpen(true)}
-            className="rounded-md px-3 py-1 text-xs font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+            onClick={() => setWorkspaceView("content")}
+            className={`rounded-md px-3 py-1 text-xs transition-colors ${
+              workspaceView === "content"
+                ? "bg-white font-semibold text-[#191919] shadow-sm"
+                : "font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+            }`}
+          >
+            Content
+          </button>
+          <button
+            type="button"
+            onClick={() => setWorkspaceView("workflow")}
+            className={`rounded-md px-3 py-1 text-xs transition-colors ${
+              workspaceView === "workflow"
+                ? "bg-white font-semibold text-[#191919] shadow-sm"
+                : "font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+            }`}
           >
             Workflow
           </button>
@@ -476,7 +490,24 @@ export function BuilderShell({ formId }: { formId: string }) {
         </div>
       </header>
 
-      {/* 4-Pane Typeform Builder */}
+      {/* Main Workspace: Workflow Canvas or 4-Pane Content Builder */}
+      {workspaceView === "workflow" ? (
+        <WorkflowView
+          form={form}
+          onFormUpdated={(updated) => setForm(updated)}
+          onOpenLogicModal={() => setLogicOpen(true)}
+          onOpenPreview={() => {
+            setPreviewKey((k) => k + 1);
+            setPreviewOpen(true);
+          }}
+          onOpenConnect={() => setConnectOpen(true)}
+          onOpenSettings={() => setSettingsOpen(true)}
+          onUpdateSettings={(nextSettings) => {
+            updateFormMeta({ settings: nextSettings });
+            scheduleFormSave({ settings: nextSettings });
+          }}
+        />
+      ) : (
       <div className="flex flex-1 overflow-hidden">
         {/* Pane 1: Live Feelform AI Copilot Sidebar */}
         {aiSidebarOpen && (
@@ -1041,6 +1072,7 @@ export function BuilderShell({ formId }: { formId: string }) {
           </div>
         </aside>
       </div>
+      )}
 
       {/* Question Type Picker & Bulk Import Modal */}
       {pickerOpen && (

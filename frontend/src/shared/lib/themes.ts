@@ -95,7 +95,9 @@ export const THEME_PRESETS: ThemePreset[] = [
 ];
 
 export function resolveTheme(theme?: FormTheme): Required<FormTheme> {
-  const base = THEME_PRESETS[0].theme;
+  const base =
+    THEME_PRESETS.find((p) => p.id === "pearl-white")?.theme ??
+    THEME_PRESETS[0].theme;
   return {
     presetId: theme?.presetId || base.presetId,
     backgroundColor: theme?.backgroundColor || base.backgroundColor,

@@ -22,6 +22,7 @@ A full-stack, production-quality educational clone of the Typeform landing page,
 - [API Endpoint Overview](#api-endpoint-overview)
 - [Local Setup & Installation (macOS / Linux / Windows)](#local-setup--installation-macos--linux--windows)
 - [Testing Instructions](#testing-instructions)
+- [Additions Beyond the Original Typeform](#additions-beyond-the-original-typeform)
 - [Known Limitations](#known-limitations)
 
 ---
@@ -310,6 +311,18 @@ cd frontend
 npx tsc --noEmit
 npm run build
 ```
+
+---
+
+## Additions Beyond the Original Typeform
+
+In addition to replicating Typeform's core and bonus workflows, Feelform introduces several enhancements built to improve creator speed and respondent visualization:
+
+- **Context-Aware AI Image Generator (Cloudflare Workers AI):** Directly inside the builder's Media Gallery (`@cf/black-forest-labs/flux-2-klein-4b`), creators can auto-suggest a prompt from the form title/question or ask **Feelform AI** (e.g., *"add a photo in the second slide"*) to generate and attach context-matched visuals on the spot—alongside drag-and-drop local uploads and a reusable **My gallery** tab.
+- **Realistic iPhone Mobile Preview Frame:** Rather than shrinking the preview into a narrow white box, fullscreen Preview includes a Desktop / Mobile switcher that renders the form inside an iPhone bezel with Dynamic Island and side hardware buttons for accurate mobile layout visualization before publishing.
+- **Speak with Fy (Cross-Browser Voice Input):** Creators can speak naturally into the AI Form Generator, Copilot sidebar, Workflow AI bar, or Workspace prompt using `MediaRecorder` + Groq Whisper (`whisper-large-v3-turbo` via `POST /api/ai/transcribe`), avoiding browser-specific `SpeechRecognition` network failures.
+- **AI-Extracted File Uploads:** Respondents can upload documents or images (`.pdf`, `.txt`, `.csv`, `.png`, `.jpg`) that are automatically parsed and summarized by Groq (`llama-4-scout-17b-16e-instruct` for images, Groq LLM for documents) so summaries appear directly in Results, CSV exports, and AI Insights.
+- **Unpaywalled AI Insights & Dark Mode:** **Smart Insights (Groq AI)** and **Dark Mode** across the Workspace, Builder, and Results are available out of the box without paywall gates.
 
 ---
 

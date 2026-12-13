@@ -60,6 +60,7 @@ import {
   LogicModal,
   ShareEmbedModal,
 } from "./BuilderModals";
+import { AddElementsModal } from "./AddElementsModal";
 import { ConnectView } from "./ConnectView";
 import { QuestionListItem } from "./QuestionListItem";
 import { ShareView } from "./ShareView";
@@ -1103,96 +1104,33 @@ export function BuilderShell({ formId }: { formId: string }) {
       </div>
       )}
 
-      {/* Question Type Picker & Bulk Import Modal */}
+      {/* Question Type Picker, Import & Create with AI Modal */}
       {pickerOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-xl bg-white p-6 shadow-xl">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setPickerTab("elements")}
-                  className={`rounded-md px-3 py-1 text-xs font-semibold ${
-                    pickerTab === "elements" ? "bg-[#191919] text-white" : "bg-[var(--bg-subtle)] text-[var(--ink-secondary)]"
-                  }`}
-                >
-                  Add form elements
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPickerTab("import")}
-                  className={`rounded-md px-3 py-1 text-xs font-semibold ${
-                    pickerTab === "import" ? "bg-[#191919] text-white" : "bg-[var(--bg-subtle)] text-[var(--ink-secondary)]"
-                  }`}
-                >
-                  Import questions
-                </button>
-              </div>
-              <button
-                type="button"
-                onClick={() => setPickerOpen(false)}
-                className="rounded p-1 text-[var(--ink-muted)] hover:bg-[var(--bg-subtle)]"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            {pickerTab === "elements" ? (
-              <div className="mt-4 flex flex-1 flex-col overflow-hidden">
-                <input
-                  type="text"
-                  value={pickerSearch}
-                  onChange={(e) => setPickerSearch(e.target.value)}
-                  placeholder="Search form elements (e.g. NPS, date, phone, legal)..."
-                  className="mb-3 w-full rounded-lg border border-[var(--border-subtle)] px-3 py-2 text-sm focus:border-[#191919] focus:outline-none"
-                />
-                <div className="grid flex-1 grid-cols-2 gap-2.5 overflow-y-auto sm:grid-cols-3">
-                  {QUESTION_TYPES.filter((qt) =>
-                    qt.label.toLowerCase().includes(pickerSearch.trim().toLowerCase())
-                  ).map((qt) => {
-                    const Icon = qt.icon;
-                    return (
-                      <button
-                        key={qt.type}
-                        type="button"
-                        onClick={() => void handleAddQuestion(qt.type)}
-                        className="flex items-center gap-2.5 rounded-lg border border-[var(--border-subtle)] p-2.5 text-left transition-colors hover:border-[#191919] hover:bg-[var(--bg-subtle)]/50"
-                      >
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[var(--bg-subtle)] text-[var(--ink-primary)]">
-                          <Icon className="h-4 w-4" />
-                        </span>
-                        <span className="text-xs font-medium">{qt.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ) : (
-              <div className="mt-4 space-y-3">
-                <p className="text-xs text-[var(--ink-secondary)]">
-                  Paste one question per line to bulk-import them into your form.
-                </p>
-                <textarea
-                  rows={6}
-                  value={importText}
-                  onChange={(e) => setImportText(e.target.value)}
-                  placeholder={"What is your full name?\nWhat is your email address?\nHow would you rate your experience?"}
-                  className="w-full rounded-lg border border-[var(--border-subtle)] p-3 text-sm focus:border-[#191919] focus:outline-none"
-                />
-                <div className="flex justify-end">
-                  <button
-                    type="button"
-                    disabled={importing || !importText.trim()}
-                    onClick={() => void handleBulkImport()}
-                    className="rounded-lg bg-[#191919] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
-                  >
-                    {importing ? "Importing..." : "Import questions"}
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
+        <AddElementsModal
+          form={form}
+          importText={importText}
+          importing={importing}
+          onImportTextChange={setImportText}
+          onBulkImport={() => void handleBulkImport()}
+          onAddQuestion={(type) => void handleAddQuestion(type)}
+          onOpenWelcome={() => {
+            const nextSettings = {
+              ...form.settings,
+              welcome: {
+                enabled: true,
+                title: form.settings?.welcome?.title || form.title,
+                description: form.settings?.welcome?.description || "",
+              },
+            };
+            updateFormMeta({ settings: nextSettings });
+            scheduleFormSave({ settings: nextSettings });
+            setRightTab("form");
+          }}
+          onOpenEnding={() => setRightTab("form")}
+          onBrowseApps={() => setWorkspaceView("connect")}
+          onFormUpdated={(updated) => setForm(updated)}
+          onClose={() => setPickerOpen(false)}
+        />
       )}
 
       {/* Fullscreen Preview Modal (Typeform Floating Pill Toolbar) */}

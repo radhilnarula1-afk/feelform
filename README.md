@@ -1,149 +1,290 @@
-# Feelform — Conversational Form Builder
+# Feelform — Typeform Builder Clone
 
-A full-stack conversational form platform built with **Next.js (App Router, TypeScript, Tailwind CSS)** and **FastAPI (Python, SQLAlchemy 2.0, SQLite)**, engineered to replicate Typeform's visual design, 4-pane builder, one-question-at-a-time respondent flow, conditional branching, and analytics.
+A full-stack, production-quality educational clone of the Typeform landing page, workspace dashboard, 4-pane form builder, one-question-at-a-time respondent runner, and analytics suite built with **Next.js (App Router, TypeScript)**, **Tailwind CSS v4**, **FastAPI**, **SQLAlchemy 2.0**, and **SQLite**.
 
-- **Live Web App (Vercel):** https://feelform.vercel.app
-- **Live API & Docs (Render):** https://feelform.onrender.com/docs
+- **Live Hosted Web App (Vercel):** https://feelform.vercel.app
+- **Live Hosted API & OpenAPI Docs (Render):** https://feelform.onrender.com/docs
 - **GitHub Repository:** https://github.com/radhilnarula1-afk/feelform
 
----
-
-## Feature Checklist (Core + Bonus)
-
-| Category | Feature | Status | Notes |
-|---|---|---|---|
-| **Form Builder** | Create form with title & ordered questions | Implemented | Debounced autosave + soft-delete recovery |
-| **Form Builder** | Drag-and-drop question reordering | Implemented | `@dnd-kit/core` + `@dnd-kit/sortable`, persisted via `PUT /questions/order` |
-| **Form Builder** | 16 Question Types | Implemented | Short text, Long text, Multiple choice, Dropdown, Email, Number, Yes/No, Rating, Opinion scale, NPS, Statement, Date, Phone, Website, Legal, **File Upload** |
-| **Form Builder** | Per-question settings & live preview | Implemented | Required toggle, descriptions, choices, min/max, Desktop & iPhone Mobile preview |
-| **Form Management** | CRUD, Duplicate, Rename, Delete | Implemented | Safe foreign-key cascade across answers, responses, and questions |
-| **Form Management** | Publish / Unpublish & Shareable Slug | Implemented | Generates public `/f/[slug]`, QR code, link preview, iframe & email embeds |
-| **Respondent Flow** | One-question-at-a-time full-screen UI | Implemented | Smooth transitions, keyboard navigation (`Enter`, `Shift+Enter`, `↑`/`↓`), progress bar |
-| **Respondent Flow** | Client + server validation & Thank-You screen | Implemented | Zero login required on `/f/[slug]`; `@q1` answer recall piping |
-| **Results & Analytics** | Per-form summary, response table, detail drawer | Implemented | Views, Starts, Submissions, Completion rate, Avg time, bar charts, quote cards |
-| **Bonus: Branching** | Visual Workflow canvas + conditional logic jumps | Implemented | `equals`, `not_equals`, `contains`, `gt`, `lt`, `is_answered` -> target question or Ending |
-| **Bonus: Themes** | Custom themes (colors, fonts, corner radius) | Implemented | 6 presets (default **Pearl White**) + custom color pickers |
-| **Bonus: Export** | CSV response export | Implemented | Formula-injection sanitized (`=`, `+`, `-`, `@` prefixed) |
-| **Bonus: Tracking** | Views, Starts, Completion rate & Avg duration | Implemented | Tracked via `POST /api/public/forms/{slug}/events` |
-| **Bonus: File Upload** | File Upload + **Groq AI** extraction | Implemented | Reads `.txt`/`.csv`/`.json`/`.pdf` & images (`llama-4-scout-17b-16e-instruct`) |
-| **Bonus: Dark Mode** | Light / Dark theme toggle | Implemented | Persisted across Workspace, Builder, and Results |
-| **AI Copilot** | Form Generator, Live Editor, Voice, & Image Gen | Implemented | Groq LLM + Whisper (`whisper-large-v3-turbo`) + Cloudflare Workers AI (`flux-2-klein-4b`) |
+> **Important — Educational Disclaimer:** This project is an educational technical assignment clone built to replicate Typeform's UI, UX, and core conversational form-building workflows. It is not affiliated with or endorsed by Typeform.
 
 ---
 
-## Visual Walkthrough
+## Table of Contents
 
-### 1. Creator Workspace (`/forms`)
-Lists all forms with `DRAFT` / `PUBLISHED` status, question count, response/completion counts, last-updated timestamp, quick search, sorting, and one-click actions (Edit, Results, Duplicate, Delete, Copy link).
-
-![Feelform Workspace Dashboard](docs/screenshots/01-dashboard.png)
-
-### 2. 4-Pane Form Builder (`Content`)
-Combines the **Feelform AI** copilot sidebar (left), drag-and-drop **Pages** & **Endings** list, inline question editor with **Live Preview** (Desktop & iPhone Mobile frame), and per-question settings + **Media Gallery** (upload or generate context-aware images with Cloudflare Workers AI) on the right.
-
-![Feelform 4-Pane Content Builder](docs/screenshots/02-builder-content.png)
-
-### 3. Visual Workflow & Conditional Logic Jumps (`Workflow`)
-Interactive grab-and-pan dot-grid canvas showing URL hidden fields (`Pull data in`), question nodes, and conditional jump badges (`→ Q3`, `→ Q4`, `→ Ending`). Clicking any branch node opens the rule editor for `equals`, `not_equals`, `contains`, `gt`, `lt`, and `is_answered`.
-
-![Feelform Visual Workflow Canvas](docs/screenshots/03-workflow-logic.png)
-
-### 4. One-Question-at-a-Time Respondent Flow (`/f/[slug]`)
-Unauthenticated public runner with smooth question transitions, keyboard shortcuts (`A`/`B`/`C` option keys, `Enter` to advance), `@q1` dynamic answer recall, client + server validation, and live conditional branching.
-
-![Feelform Public Respondent Flow](docs/screenshots/04-respondent-flow.png)
-
-### 5. Results: Response Summary & Charts (`Results`)
-Per-question breakdowns with `#` / `%` toggle, purple vertical bar charts for choice questions, searchable quote cards for open-ended & file-upload responses, **Smart Insights (Groq AI)**, and **Form performance** metrics (`Views`, `Starts`, `Submissions`, `Completion rate`, `Time to complete`).
-
-![Feelform Response Summary](docs/screenshots/05-results-summary.png)
-
-### 6. Individual Submissions & CSV Export (`Responses`)
-Paginated submissions table with slide-over detail drawer showing every answered/skipped question, Groq-extracted file summaries, `Generate test response`, and sanitized `Export CSV`.
-
-![Feelform Responses Table](docs/screenshots/06-results-responses.png)
+- [Project Overview & Assignment Objective](#project-overview--assignment-objective)
+- [Implemented Features](#implemented-features)
+- [Implemented Bonus Features](#implemented-bonus-features)
+- [Technology Stack](#technology-stack)
+- [Application Screenshots](#application-screenshots)
+- [Architecture Overview](#architecture-overview)
+- [Database Schema & Relationships](#database-schema--relationships)
+- [API Endpoint Overview](#api-endpoint-overview)
+- [Local Setup & Installation (macOS / Linux / Windows)](#local-setup--installation-macos--linux--windows)
+- [Testing Instructions](#testing-instructions)
+- [Known Limitations](#known-limitations)
 
 ---
 
-## Architecture
+## Project Overview & Assignment Objective
 
-### Frontend (`frontend/`)
-- **Framework:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4.
-- **Registry Pattern:** `src/question-types/registry.ts` maps all 16 `QuestionType` definitions to their default settings, `BuilderSettings` controls, and `RespondentInputs` components so adding a new question type requires zero boilerplate in the runner or builder shell.
-- **Shared Runner:** `src/features/respondent/FormRunner.tsx` + `formRunnerReducer.ts` powers both the public `/f/[slug]` form and the builder's inline/fullscreen Desktop & iPhone Mobile previews, including navigation history for backward traversal across logic jumps.
-- **Libraries:** `@dnd-kit/core`, `@dnd-kit/sortable`, `motion/react`, `@tanstack/react-query`, `lucide-react`, `sonner`.
-
-### Backend (`backend/`)
-- **Framework:** FastAPI, Uvicorn, SQLAlchemy 2.0, Pydantic v2, `httpx`, Pytest.
-- **Layered Design:**
-  - `app/api/routes/` (`forms.py`, `questions.py`, `public.py`, `responses.py`, `ai.py`) — HTTP request/response contracts.
-  - `app/services/` (`forms.py`, `validation.py`, `stats.py`, `ai.py`, `rag.py`) — business logic, server-side answer validation, analytics aggregation, CSV export, and AI integrations.
-- **Soft Delete:** Removing a question sets `questions.deleted_at` so historical response data remains intact in Results and CSV exports.
+The objective of this project is to faithfully recreate the Typeform experience—its 4-pane form builder, drag-and-drop question ordering, live preview, visual workflow branching, connect & share surfaces, one-question-at-a-time conversational respondent flow, and response analytics—backed by a persistent FastAPI + SQLite REST API.
 
 ---
 
-## Database Schema (SQLite)
+## Implemented Features
 
-SQLite runs with `PRAGMA foreign_keys=ON` (`app/db/session.py`):
+### Landing Page & Navigation
+- **Typeform-Style Marketing Landing (`/`):** Mega-menu navigation, interactive 3-tab showcase (auto-cycling every 3 seconds with progress bar), live embedded respondent demo, and dedicated `/mcp` page.
+- **Open Creator Workspace (`/forms`):** Workspace header with `Integrations`, `Brand kit`, `View plans`, Dark Mode toggle, and `RN` account profile dropdown (`Account settings`, `Resources`, `Homepage`, `Log out`).
 
-| Table | Columns | Relationships & Constraints |
+### Workspace & Form Management (CRUD)
+- **Forms List (`/forms`):** Displays `DRAFT` / `PUBLISHED` status, question count, response & completion counts, and last-updated timestamp, with search, sorting (`Date created`, `Last updated`, `Alphabetical`), List/Grid toggle, and response quota bar.
+- **Full CRUD:** Create (blank or AI-generated), rename, duplicate, delete (with safe cascade across answers, responses, and questions), and publish/unpublish generating a unique `/f/[slug]` link.
+
+### 4-Pane Form Builder (`/forms/[id]/edit`)
+- **All 8 Core + 8 Extended Question Types (16 Live Types):**
+  - **Core:** Short text, Long text, Multiple choice, Dropdown, Email, Number, Yes / No, Rating.
+  - **Extended:** Opinion scale, Net Promoter Score (NPS), Statement, Date, Phone, Website, Legal / Consent, and **File Upload** (with Groq AI extraction).
+- **Drag-and-Drop Reordering:** `@dnd-kit/core` + `@dnd-kit/sortable` persists question order via `PUT /api/forms/{id}/questions/order`.
+- **Add Form Elements Modal:** Typeform-style 3-tab modal (`Add form elements`, `Import questions`, `Create with AI`) with category search and color-coded element groups.
+- **Per-Question Settings & Media Gallery:** Required toggle, help description, choice editor, min/max/regex rules, and **Media Gallery** (drag-and-drop laptop upload + **Cloudflare Workers AI** image generation).
+- **Live Preview:** Inline preview plus fullscreen Desktop & **iPhone Mobile** bezel preview.
+- **Connect & Share Views:** Full-page **Connect** catalog (`Integrations` + live `Webhooks` tester) and **Share** page (`Copy link`, `Link preview`, QR code generator, Website `<iframe>` & Email HTML embeds).
+
+### One-Question-at-a-Time Respondent Flow (`/f/[slug]`)
+- **Zero Auth Required:** Public respondents can open any published `/f/[slug]` link directly (unpublished drafts return `404`).
+- **Conversational UX:** Full-screen animated transitions (`motion/react`), progress bar, keyboard navigation (`Enter`, `Shift+Enter`, `↑`/`↓`, `A`/`B`/`C` choice keys), `@q1` dynamic answer recall, client + server validation, and customizable Thank-You screen.
+
+### Results & Analytics (`/forms/[id]/results`)
+- **4-Tab Results Suite:** `Smart Insights` (live **Groq AI** response analysis), `Form performance` (`Views`, `Starts`, `Submissions`, `Completion rate`, `Time to complete`), `Response summary` (searchable quote cards + `#` / `%` purple bar charts), and paginated `Responses` table with slide-over detail drawer.
+
+### Mocked Non-Core Sections
+- **Workspace Tabs:** `Contacts`, `Automations`, `Insights`, `Pages`, and `Research Flow` display clean Coming Soon / preview placeholders.
+- **Advanced Add-Ons:** `Scoring`, `Tagging`, `Outcome quiz`, `Drop-off funnel`, and third-party OAuth integrations (`Google Sheets`, `HubSpot`, `Salesforce`, `Slack`, etc.) display Coming Soon badges alongside live `Webhooks`.
+
+---
+
+## Implemented Bonus Features
+
+- **Logic Jumps & Conditional Branching (`Workflow`):** Interactive grab-and-pan dot-grid canvas with `Pull data in` (URL hidden fields), node branch badges, and rule builder (`equals`, `not_equals`, `contains`, `gt`, `lt`, `is_answered`) targeting any question or Ending, with back-navigation history in the runner.
+- **Custom Themes & Branding:** 6 curated presets (default **Pearl White**), custom background/text/button colors, font families (`Sans`, `Serif`, `Mono`), and button corner radius (`Sharp`, `Rounded`, `Pill`).
+- **CSV Export:** Sanitized CSV export (`GET /api/forms/{id}/responses/export.csv`) neutralizing spreadsheet formula prefixes (`=`, `+`, `-`, `@`).
+- **Partial / Completion Rate & Duration Tracking:** Tracks `views`, `starts`, `completed`, `completion_rate`, and `avg_completion_seconds` via `POST /api/public/forms/{slug}/events`.
+- **File Upload Question Type + Groq AI Extraction:** Accepts `.pdf`, `.txt`, `.csv`, `.png`, `.jpg`, `.jpeg` up to 4 MB and runs `POST /api/ai/extract-file` (Groq LLM for documents, Groq Vision `llama-4-scout-17b-16e-instruct` for images) to attach extracted summaries to submissions.
+- **Dark Mode:** Full light/dark mode toggle persisted across Workspace, Builder, and Results.
+- **AI Copilot, Voice Input & Image Generation:** Generate forms from prompts, edit forms live with 1-click Undo, dictate prompts via **Speak with Fy** (Groq Whisper `whisper-large-v3-turbo`), and auto-generate images via **Cloudflare Workers AI** (`@cf/black-forest-labs/flux-2-klein-4b`).
+
+---
+
+## Technology Stack
+
+| Layer | Technology |
+|---|---|
+| **Frontend** | Next.js 16 (App Router), React 19, TypeScript (strict), Tailwind CSS v4 |
+| **UI & Interaction** | `@dnd-kit/core`, `@dnd-kit/sortable`, `motion/react`, `lucide-react`, `sonner` |
+| **Server State** | TanStack Query v5 (`@tanstack/react-query`) |
+| **Backend** | Python 3.12+, FastAPI, Uvicorn, `httpx` |
+| **Validation** | Pydantic v2, `pydantic-settings` |
+| **Database & ORM** | SQLite (`backend/feelform.db`, `PRAGMA foreign_keys=ON`), SQLAlchemy 2.0 |
+| **AI & Media** | Groq API (`llama`, `llama-4-scout-17b-16e-instruct`, `whisper-large-v3-turbo`), Cloudflare Workers AI (`@cf/black-forest-labs/flux-2-klein-4b`) |
+| **Testing** | `pytest`, FastAPI `TestClient`, `tsc --noEmit`, `next build` |
+
+---
+
+## Application Screenshots
+
+### Workspace Dashboard (`/forms`)
+![Workspace Dashboard](docs/screenshots/01-dashboard.png)
+
+### 4-Pane Form Builder (`Content` & Live Preview)
+![4-Pane Content Builder](docs/screenshots/02-builder-content.png)
+
+### Visual Workflow & Conditional Logic Jumps (`Workflow`)
+![Workflow Canvas](docs/screenshots/03-workflow-logic.png)
+
+### One-Question-at-a-Time Respondent Flow (`/f/[slug]`)
+![Public Respondent Flow](docs/screenshots/04-respondent-flow.png)
+
+### Results: Response Summary & Bar Charts (`Results`)
+![Response Summary](docs/screenshots/05-results-summary.png)
+
+### Results: Individual Submissions & CSV Export (`Responses`)
+![Responses Table](docs/screenshots/06-results-responses.png)
+
+---
+
+## Architecture Overview
+
+### Repository Folder Structure
+
+```text
+.
+├── README.md
+├── render.yaml                     # Render Blueprint for FastAPI backend
+├── docs/
+│   ├── API_DESIGN.md
+│   ├── DATABASE_DESIGN.md
+│   ├── DESIGN_SYSTEM.md
+│   ├── ASSUMPTIONS.md
+│   └── screenshots/                # Production screenshots used in README
+├── backend/
+│   ├── .env.example
+│   ├── Procfile
+│   ├── requirements.txt
+│   ├── app/
+│   │   ├── main.py                 # FastAPI app, CORS, lifespan & startup seed
+│   │   ├── models.py               # SQLAlchemy models (Form, Question, Response, Answer)
+│   │   ├── schemas.py              # Pydantic request/response & settings validation
+│   │   ├── seed.py                 # Idempotent demo forms & responses seeder
+│   │   ├── errors.py               # Structured JSON error handlers
+│   │   ├── core/                   # Environment config
+│   │   ├── db/                     # SQLite engine, PRAGMA foreign_keys=ON, session
+│   │   ├── api/routes/             # forms, questions, public, responses, ai
+│   │   └── services/               # Business logic, validation, stats, AI, RAG
+│   └── tests/                      # pytest automated test suite
+└── frontend/
+    ├── .env.example
+    ├── package.json
+    └── src/
+        ├── app/                    # Next.js App Router (/, /forms, /forms/[id]/edit, /forms/[id]/results, /f/[slug], /mcp)
+        ├── features/               # landing, dashboard, builder, respondent, results, mcp
+        ├── question-types/         # Registry, BuilderSettings, RespondentInputs (16 types)
+        └── shared/                 # API client, logic evaluator, validation, themes, UI primitives
+```
+
+---
+
+## Database Schema & Relationships
+
+`PRAGMA foreign_keys=ON` is enforced on every SQLite connection (`backend/app/db/session.py`).
+
+| Table | Key Columns | Relationships & Constraints |
 |---|---|---|
-| `forms` | `id` (PK, UUID), `title`, `slug` (UNIQUE, indexed), `status` (`draft` \| `published`), `theme` (JSON), `settings` (JSON: welcome, thankYou, logic, hiddenFields, webhooks, analytics), `created_at`, `updated_at`, `published_at` | One-to-many with `questions` and `responses` |
-| `questions` | `id` (PK, UUID), `form_id` (FK -> `forms.id` `ON DELETE CASCADE`), `type`, `title`, `description`, `required`, `position`, `settings` (JSON), `deleted_at` | Indexed on `(form_id, position)` |
+| `forms` | `id` (PK, UUID), `title`, `slug` (`UNIQUE`, indexed), `status` (`draft` \| `published`), `theme` (JSON), `settings` (JSON), `created_at`, `updated_at`, `published_at` | Parent of `questions` and `responses` |
+| `questions` | `id` (PK, UUID), `form_id` (FK -> `forms.id` `ON DELETE CASCADE`), `type`, `title`, `description`, `required`, `position`, `settings` (JSON), `deleted_at` | Indexed on `(form_id, position)`; soft-deleted via `deleted_at` to preserve historical responses |
 | `responses` | `id` (PK, UUID), `form_id` (FK -> `forms.id` `ON DELETE CASCADE`), `status`, `started_at`, `submitted_at` | Indexed on `(form_id, submitted_at)` |
 | `answers` | `id` (PK, UUID), `response_id` (FK -> `responses.id` `ON DELETE CASCADE`), `question_id` (FK -> `questions.id` `ON DELETE RESTRICT`), `value` (JSON) | `UNIQUE (response_id, question_id)` |
 
 ---
 
-## API Overview
+## API Endpoint Overview
 
-- **Forms:** `GET /api/forms`, `POST /api/forms`, `GET /api/forms/{id}`, `PATCH /api/forms/{id}`, `DELETE /api/forms/{id}`, `POST /api/forms/{id}/duplicate`, `POST /api/forms/{id}/publish`, `POST /api/forms/{id}/unpublish`
-- **Questions:** `POST /api/forms/{id}/questions`, `PATCH /api/forms/{id}/questions/{qid}`, `DELETE /api/forms/{id}/questions/{qid}`, `PUT /api/forms/{id}/questions/order`
-- **Public Respondent:** `GET /api/public/forms/{slug}`, `POST /api/public/forms/{slug}/events`, `POST /api/public/forms/{slug}/responses`
-- **Results & Export:** `GET /api/forms/{id}/stats`, `GET /api/forms/{id}/responses`, `GET /api/forms/{id}/responses/{rid}`, `GET /api/forms/{id}/responses/export.csv`, `POST /api/forms/{id}/test-response`
-- **AI & Media:** `POST /api/ai/generate-form`, `POST /api/forms/{id}/ai-edit`, `POST /api/forms/{id}/ai-restore`, `POST /api/forms/{id}/ai-insights`, `POST /api/ai/generate-image`, `POST /api/ai/transcribe`, `POST /api/ai/extract-file`
+Interactive OpenAPI/Swagger docs are available at `http://localhost:8000/docs` (or https://feelform.onrender.com/docs).
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/health` | Health check |
+| `GET` | `/api/forms` | List all forms with question & response counts |
+| `POST` | `/api/forms` | Create a new form |
+| `GET` | `/api/forms/{id}` | Fetch form details & live ordered questions |
+| `PATCH` | `/api/forms/{id}` | Update title, theme, or settings (logic, welcome, thankYou, webhooks) |
+| `DELETE` | `/api/forms/{id}` | Delete form and cascade answers/responses/questions |
+| `POST` | `/api/forms/{id}/duplicate` | Duplicate form and questions |
+| `POST` | `/api/forms/{id}/publish` | Publish form & generate unique public slug |
+| `POST` | `/api/forms/{id}/unpublish` | Unpublish form back to draft |
+| `POST` | `/api/forms/{id}/questions` | Add a question |
+| `PATCH` | `/api/forms/{id}/questions/{qid}` | Update question fields/settings |
+| `DELETE` | `/api/forms/{id}/questions/{qid}` | Soft-delete question (`deleted_at`) |
+| `PUT` | `/api/forms/{id}/questions/order` | Persist drag-and-drop question ordering |
+| `GET` | `/api/public/forms/{slug}` | Fetch published form for respondent runner (`404` if draft) |
+| `POST` | `/api/public/forms/{slug}/events` | Track `view` or `start` analytics events |
+| `POST` | `/api/public/forms/{slug}/responses` | Validate and store respondent submission + trigger webhooks |
+| `GET` | `/api/forms/{id}/stats` | Form performance & per-question summary stats |
+| `GET` | `/api/forms/{id}/responses` | Paginated submissions list |
+| `GET` | `/api/forms/{id}/responses/{rid}` | Individual submission detail |
+| `GET` | `/api/forms/{id}/responses/export.csv` | Download sanitized CSV of all submissions |
+| `POST` | `/api/forms/{id}/test-response` | Generate a realistic test submission |
+| `POST` | `/api/ai/generate-form` | Generate a complete form from a natural-language prompt (Groq) |
+| `POST` | `/api/forms/{id}/ai-edit` | Live AI copilot edit (with optional Cloudflare AI image attachment) |
+| `POST` | `/api/forms/{id}/ai-restore` | 1-click Undo snapshot restore for AI edits |
+| `POST` | `/api/forms/{id}/ai-insights` | Generate Groq AI summary & recommendations from responses |
+| `POST` | `/api/ai/generate-image` | Generate image via Cloudflare Workers AI (`flux-2-klein-4b`) |
+| `POST` | `/api/ai/transcribe` | Speech-to-text via Groq Whisper (`whisper-large-v3-turbo`) |
+| `POST` | `/api/ai/extract-file` | Extract & summarize uploaded files/images via Groq |
 
 ---
 
-## Local Setup
+## Local Setup & Installation (macOS / Linux / Windows)
 
-### 1. Backend (FastAPI + SQLite)
+### Prerequisites
+- **Node.js** `>= 20.x` and **npm** `>= 10.x`
+- **Python** `>= 3.12`
+- **Git**
 
+### 1. Clone & Configure Environment Variables
+
+**macOS / Linux:**
+```bash
+git clone https://github.com/radhilnarula1-afk/feelform.git
+cd feelform
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env.local
+```
+
+**Windows (PowerShell):**
+```powershell
+git clone https://github.com/radhilnarula1-afk/feelform.git
+cd feelform
+Copy-Item backend\.env.example backend\.env
+Copy-Item frontend\.env.example frontend\.env.local
+```
+
+| File | Variable | Default / Example | Purpose |
+|---|---|---|---|
+| `backend/.env` | `DATABASE_URL` | `sqlite:///./feelform.db` | SQLite (or Postgres) connection string |
+| `backend/.env` | `FRONTEND_ORIGIN` | `http://localhost:3000` | Allowed CORS origin |
+| `backend/.env` | `GROQ_API_KEY` | *(optional)* | Enables AI generator, copilot, insights, Whisper & file extraction |
+| `backend/.env` | `CLOUDFLARE_ACCOUNT_ID` | *(optional)* | Cloudflare account for Workers AI image generation |
+| `backend/.env` | `CLOUDFLARE_API_TOKEN` | *(optional)* | Cloudflare API token for `flux-2-klein-4b` |
+| `frontend/.env.local` | `NEXT_PUBLIC_API_URL` | `http://localhost:8000` | FastAPI backend base URL |
+
+### 2. Backend Setup & Startup
+
+**macOS / Linux:**
 ```bash
 cd backend
-python -m venv .venv
-# Windows:
-.venv\Scripts\activate
-# macOS/Linux:
-# source .venv/bin/activate
-
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
 ```
 
-OpenAPI docs are available at `http://localhost:8000/docs`.
+**Windows (PowerShell):**
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8000
+```
 
-### 2. Frontend (Next.js)
+### 3. Frontend Setup & Startup
 
+In a second terminal:
 ```bash
 cd frontend
-cp .env.example .env.local   # sets NEXT_PUBLIC_API_URL=http://localhost:8000
 npm install
-npm run dev
+npm run dev -- -p 3000
 ```
 
 Open `http://localhost:3000` in your browser.
 
 ---
 
-## Running Tests & Builds
+## Testing Instructions
 
+### Backend Automated Tests (`pytest`)
 ```bash
-# Backend
 cd backend
-.venv\Scripts\python.exe -m pytest -v
+# macOS / Linux:
+.venv/bin/pytest -v
+# Windows:
+.\.venv\Scripts\python.exe -m pytest -v
+```
 
-# Frontend
+### Frontend Typecheck & Production Build
+```bash
 cd frontend
 npx tsc --noEmit
 npm run build
@@ -151,14 +292,8 @@ npm run build
 
 ---
 
-## Deployment
+## Known Limitations
 
-- **Backend (Render):** Blueprint in `render.yaml` (`rootDir: backend`). Configure `FRONTEND_ORIGIN`, `PUBLIC_BASE_URL`, `GROQ_API_KEY`, `CLOUDFLARE_ACCOUNT_ID`, and `CLOUDFLARE_API_TOKEN` (optional `DATABASE_URL` for PostgreSQL or persistent disk for SQLite).
-- **Frontend (Vercel):** Root directory `frontend`, with `NEXT_PUBLIC_API_URL` set to the Render backend URL.
-
----
-
-## Assumptions & Notes
-
-- Single default creator workspace (open creator mode without login friction; public respondent routes `/f/[slug]` require no authentication and return `404` for unpublished drafts).
-- On ephemeral container hosts, SQLite resets on redeploy unless mounted to a persistent disk or configured with a PostgreSQL `DATABASE_URL`.
+- **Open Creator Workspace:** Uses a single default workspace session without multi-tenant authentication; public respondent routes (`/f/[slug]`) require no login and return `404` for unpublished drafts.
+- **Simulated Third-Party OAuth Apps:** `Webhooks` are live and testable, while third-party OAuth connectors (`Google Sheets`, `HubSpot`, `Salesforce`, `Slack`, etc.) and `Scoring` / `Tagging` / `Outcome quiz` display Coming Soon placeholders.
+- **Ephemeral Container Storage:** On Render's free tier without a persistent disk or external `DATABASE_URL`, the SQLite file resets when the container restarts and re-seeds on boot.

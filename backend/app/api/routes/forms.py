@@ -2,6 +2,8 @@ from fastapi import APIRouter, Depends, Response, status
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
+from app.models import Answer, Question
+from app.models import Response as FormResponse
 from app.schemas import (
     FormCreateIn,
     FormDetailOut,
@@ -78,6 +80,20 @@ def handle_duplicate_form(form_id: str, db: Session = Depends(get_db)):
 @router.delete("/{form_id}", status_code=status.HTTP_204_NO_CONTENT)
 def handle_delete_form(form_id: str, db: Session = Depends(get_db)):
     form = get_form_or_404(db, form_id)
+    response_ids = [
+        row[0]
+        for row in db.query(FormResponse.id).filter(FormResponse.form_id == form_id).all()
+    ]
+    if response_ids:
+        db.query(Answer).filter(Answer.response_id.in_(response_ids)).delete(
+            synchronize_session=False
+        )
+        db.query(FormResponse).filter(FormResponse.form_id == form_id).delete(
+            synchronize_session=False
+        )
+    db.query(Question).filter(Question.form_id == form_id).delete(
+        synchronize_session=False
+    )
     db.delete(form)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

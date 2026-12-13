@@ -110,10 +110,10 @@ export function WorkflowView({
       const res = await apiFetch<{
         form: FormDetail;
         summary: string;
-      }>("/ai/edit", {
+        steps_completed: number;
+      }>(`/forms/${form.id}/ai-edit`, {
         method: "POST",
         body: JSON.stringify({
-          form_id: form.id,
           instruction: clean,
         }),
       });

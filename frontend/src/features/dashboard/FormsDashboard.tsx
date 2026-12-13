@@ -34,6 +34,7 @@ import {
 } from "lucide-react";
 import { apiFetch } from "@/shared/lib/api";
 import { useVoiceInput } from "@/shared/lib/useVoiceInput";
+import { AccountMenu } from "@/shared/ui/AccountMenu";
 import { ThemeToggle } from "@/shared/ui/ThemeToggle";
 import type { FormDetail, FormSummary, PublishResult } from "@/shared/types/api";
 import { CreateFormStudio } from "./CreateFormStudio";
@@ -251,24 +252,8 @@ export function FormsDashboard() {
               <Palette className="h-3.5 w-3.5" />
               Brand kit
             </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("insights")}
-              className="inline-flex h-8 items-center rounded-md bg-[#047857] px-3 text-xs font-semibold text-white hover:bg-[#065f46]"
-            >
-              View plans
-            </button>
             <ThemeToggle />
-            <Link
-              href="/"
-              title="Help & Landing"
-              className="flex h-8 w-8 items-center justify-center rounded-full text-[#4c4c4c] hover:bg-[#f2f2f2]"
-            >
-              <HelpCircle className="h-4 w-4" />
-            </Link>
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#2f6f5e] text-xs font-semibold text-white">
-              FF
-            </span>
+            <AccountMenu onViewPlans={() => setActiveTab("insights")} />
           </div>
         </div>
 

@@ -28,6 +28,7 @@ import {
   X,
 } from "lucide-react";
 import { API_BASE_URL, apiFetch } from "@/shared/lib/api";
+import { AccountMenu } from "@/shared/ui/AccountMenu";
 import { FyLogo } from "@/shared/ui/FyLogo";
 import { ThemeToggle } from "@/shared/ui/ThemeToggle";
 import type {
@@ -512,6 +513,7 @@ export function ResultsView({ formId }: { formId: string }) {
             <Download className="h-3.5 w-3.5" />
             Export CSV
           </a>
+          <AccountMenu showViewPlans={false} />
         </div>
       </header>
 

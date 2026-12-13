@@ -40,6 +40,7 @@ import {
 } from "lucide-react";
 import { apiFetch } from "@/shared/lib/api";
 import { newId } from "@/shared/lib/utils";
+import { AccountMenu } from "@/shared/ui/AccountMenu";
 import { ThemeToggle } from "@/shared/ui/ThemeToggle";
 import type { FormDetail, FormTheme, PublicForm, PublishResult } from "@/shared/types/api";
 import type { Question, QuestionType } from "@/shared/types/question";
@@ -498,6 +499,7 @@ export function BuilderShell({ formId }: { formId: string }) {
               {publishing ? "Publishing..." : "Publish"}
             </button>
           )}
+          <AccountMenu showViewPlans={false} showHelp={false} />
         </div>
       </header>
 

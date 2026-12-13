@@ -422,13 +422,6 @@ export function BuilderShell({ formId }: { formId: string }) {
           </button>
           <button
             type="button"
-            onClick={() => setDesignOpen(true)}
-            className="rounded-md px-3 py-1 text-xs font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
-          >
-            Design
-          </button>
-          <button
-            type="button"
             onClick={() => setWorkspaceView("connect")}
             className={`rounded-md px-3 py-1 text-xs transition-colors ${
               workspaceView === "connect"

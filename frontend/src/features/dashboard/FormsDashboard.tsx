@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -73,6 +73,27 @@ export function FormsDashboard() {
   const [askAiLoading, setAskAiLoading] = useState(false);
   const { listening: askAiListening, toggleListening: toggleAskAiVoice } =
     useVoiceInput((text) => setAskAiInput(text));
+  const [fyNudgeVisible, setFyNudgeVisible] = useState(false);
+
+  useEffect(() => {
+    if (
+      typeof window !== "undefined" &&
+      window.sessionStorage.getItem("feelform_fy_nudge_dismissed") === "1"
+    ) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setFyNudgeVisible(true);
+    }, 3000);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const dismissFyNudge = () => {
+    setFyNudgeVisible(false);
+    if (typeof window !== "undefined") {
+      window.sessionStorage.setItem("feelform_fy_nudge_dismissed", "1");
+    }
+  };
 
   const { data: forms = [], isLoading, isError, refetch } = useQuery({
     queryKey: ["forms"],
@@ -401,6 +422,52 @@ export function FormsDashboard() {
                 Increase response limit
               </button>
             </div>
+
+            {/* Subtle 3s Fy Reminder Bubble (when no active AI answer) */}
+            {fyNudgeVisible && !askAiAnswer && (
+              <div className="relative rounded-xl border border-purple-200/90 bg-white p-3 text-xs shadow-md transition-all dark:border-purple-500/30 dark:bg-[#1e1b24]">
+                <div className="mb-1 flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-purple-700 dark:text-purple-300">
+                    <Sparkles className="h-3 w-3" />
+                    Hi, I&apos;m Fy — how can I help?
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Dismiss reminder"
+                    onClick={dismissFyNudge}
+                    className="rounded p-0.5 text-[#6f6f6f] hover:bg-[#f2f2f2] dark:text-white/60 dark:hover:bg-white/10"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+                <p className="text-[11px] leading-relaxed text-[#52525b] dark:text-[#d4d4d8]">
+                  Ask or speak to generate a form, add logic jumps, or create AI images.
+                </p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      dismissFyNudge();
+                      setCreateStudioOpen(true);
+                    }}
+                    className="rounded-md bg-purple-50 px-2 py-1 text-[10px] font-semibold text-purple-700 hover:bg-purple-100 dark:bg-purple-500/20 dark:text-purple-200"
+                  >
+                    Create with AI
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      dismissFyNudge();
+                      void toggleAskAiVoice();
+                    }}
+                    className="rounded-md bg-[#f4f4f5] px-2 py-1 text-[10px] font-medium text-[#3f3f46] hover:bg-[#e4e4e7] dark:bg-white/10 dark:text-white/85"
+                  >
+                    Speak with Fy
+                  </button>
+                </div>
+                <span className="absolute -bottom-1.5 left-5 h-3 w-3 rotate-45 border-r border-b border-purple-200/90 bg-white dark:border-purple-500/30 dark:bg-[#1e1b24]" />
+              </div>
+            )}
 
             {/* Ask Feelform AI Response Popover */}
             {askAiAnswer && (

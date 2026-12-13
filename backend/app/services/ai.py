@@ -20,7 +20,7 @@ Given a user prompt, return ONLY a valid JSON object with this exact shape:
   "title": "Short Form Title",
   "questions": [
     {
-      "type": "short_text | long_text | multiple_choice | dropdown | email | number | yes_no | rating | opinion_scale | nps | statement | date | phone | website | legal",
+      "type": "short_text | long_text | multiple_choice | dropdown | email | number | yes_no | rating | opinion_scale | nps | statement | date | phone | website | legal | file_upload",
       "title": "Conversational question text",
       "description": "Optional helpful subtext or empty string",
       "required": true,
@@ -37,6 +37,7 @@ Rules:
 - For "nps": settings MUST be {"leftLabel": "Not at all likely", "rightLabel": "Extremely likely"}.
 - For "statement": settings MUST be {"buttonText": "Continue"}.
 - For "legal": settings MUST be {"acceptLabel": "I accept", "declineLabel": "I don't accept"}.
+- For "file_upload": settings MUST be {"accept": ".pdf,.txt,.csv,.png,.jpg,.jpeg", "maxSizeMb": 4, "analyzeWithAi": true}.
 - For "number": settings MUST be {"min": null, "max": null, "integerOnly": true, "placeholder": "0"}.
 - For "short_text", "long_text", "email", "date", "phone", "website": settings MUST be {"placeholder": "..."}.
 - For "yes_no": settings MUST be {}.
@@ -61,7 +62,7 @@ Given the current form JSON (title and questions) and a user instruction, return
   "questions": [
     {
       "id": "keep existing id if modifying an existing question, or omit for new questions",
-      "type": "short_text | long_text | multiple_choice | dropdown | email | number | yes_no | rating | opinion_scale | nps | statement | date | phone | website | legal",
+      "type": "short_text | long_text | multiple_choice | dropdown | email | number | yes_no | rating | opinion_scale | nps | statement | date | phone | website | legal | file_upload",
       "title": "Question text",
       "description": "Optional subtext or empty string",
       "required": true,
@@ -82,6 +83,7 @@ Rules:
   - nps: {"leftLabel": "Not at all likely", "rightLabel": "Extremely likely"}
   - statement: {"buttonText": "Continue"}
   - legal: {"acceptLabel": "I accept", "declineLabel": "I don't accept"}
+  - file_upload: {"accept": ".pdf,.txt,.csv,.png,.jpg,.jpeg", "maxSizeMb": 4, "analyzeWithAi": true}
   - number: {"min": null, "max": null, "integerOnly": true, "placeholder": "0"}
   - short_text, long_text, email, date, phone, website: {"placeholder": "..."}
   - yes_no: {}
@@ -301,6 +303,104 @@ def transcribe_audio_with_groq(audio_base64: str, mime_type: str = "audio/webm")
     return {"text": str(data.get("text") or "").strip()}
 
 
+def extract_file_with_groq(
+    file_name: str, mime_type: str, file_base64: str
+) -> dict[str, str]:
+    if not settings.groq_api_key.strip():
+        raise AppError(
+            "AI_NOT_CONFIGURED",
+            "GROQ_API_KEY is not configured. Add it to backend/.env to enable AI file extraction.",
+            status_code=503,
+        )
+
+    is_data_url = file_base64.strip().startswith("data:")
+    raw_b64 = file_base64.split(",", 1)[-1].strip()
+    try:
+        file_bytes = base64.b64decode(raw_b64)
+    except Exception as exc:
+        raise AppError("VALIDATION_ERROR", "Invalid file payload", status_code=422) from exc
+
+    if not file_bytes:
+        raise AppError("VALIDATION_ERROR", "Uploaded file is empty", status_code=422)
+
+    headers = {
+        "Authorization": f"Bearer {settings.groq_api_key.strip()}",
+        "Content-Type": "application/json",
+    }
+
+    # Image files -> Groq Vision model
+    if mime_type.startswith("image/"):
+        image_url = file_base64 if is_data_url else f"data:{mime_type};base64,{raw_b64}"
+        body = {
+            "model": "meta-llama/llama-4-scout-17b-16e-instruct",
+            "temperature": 0.2,
+            "max_tokens": 600,
+            "messages": [
+                {
+                    "role": "user",
+                    "content": [
+                        {
+                            "type": "text",
+                            "text": (
+                                f"Extract all visible text, key fields, and a concise 1-2 sentence summary from this uploaded image ({file_name})."
+                            ),
+                        },
+                        {"type": "image_url", "image_url": {"url": image_url}},
+                    ],
+                }
+            ],
+        }
+    else:
+        # Text, CSV, JSON, MD, or PDF printable text extraction
+        lower = file_name.lower()
+        decoded_text = ""
+        if mime_type.startswith("text/") or lower.endswith((".txt", ".csv", ".json", ".md", ".log")):
+            decoded_text = file_bytes.decode("utf-8", errors="ignore")[:12000]
+        else:
+            # Extract readable ASCII/UTF-8 text runs from PDF/binary documents
+            import re
+
+            chunks = re.findall(rb"[A-Za-z0-9][A-Za-z0-9 ,.;:!?@#%&*()_/+='\"-]{4,}", file_bytes)
+            decoded_text = " ".join(c.decode("latin1", errors="ignore") for c in chunks)[:10000]
+
+        if not decoded_text.strip():
+            return {
+                "extracted_text": f"Uploaded {file_name} ({len(file_bytes)} bytes). No readable plain text found.",
+            }
+
+        body = {
+            "model": settings.groq_model,
+            "temperature": 0.2,
+            "max_tokens": 500,
+            "messages": [
+                {
+                    "role": "system",
+                    "content": "You extract key information and summarize uploaded form documents concisely in 2-4 bullet points or sentences.",
+                },
+                {
+                    "role": "user",
+                    "content": f"File: {file_name} ({mime_type})\n\nContent:\n{decoded_text}",
+                },
+            ],
+        }
+
+    try:
+        with httpx.Client(timeout=30.0) as client:
+            res = client.post(GROQ_API_URL, headers=headers, json=body)
+    except httpx.HTTPError as exc:
+        raise AppError("AI_ERROR", f"Could not reach Groq API: {exc}", status_code=502) from exc
+
+    if res.status_code >= 400:
+        raise AppError(
+            "AI_ERROR",
+            f"Groq extraction error ({res.status_code}): {res.text[:200]}",
+            status_code=502,
+        )
+
+    content = res.json()["choices"][0]["message"]["content"]
+    return {"extracted_text": str(content).strip()[:4000]}
+
+
 def generate_form_insights(db: Session, form_id: str) -> dict[str, Any]:
     form = get_form_or_404(db, form_id)
     stats = compute_stats(db, form_id)
@@ -378,8 +478,9 @@ def apply_ai_edit_to_form(db: Session, form_id: str, instruction: str) -> dict[s
         if isinstance(media_prompt, str) and media_prompt.strip():
             try:
                 generated = generate_image_with_cloudflare(media_prompt.strip())
-                if generated.get("image_data_url"):
-                    q_settings["mediaUrl"] = generated["image_data_url"]
+                img_url = generated.get("data_url") or generated.get("image_data_url")
+                if img_url:
+                    q_settings["mediaUrl"] = img_url
             except AppError:
                 pass
         if q_type in ("multiple_choice", "dropdown") and not q_settings.get("choices"):
@@ -576,3 +677,101 @@ def transcribe_audio_with_groq(audio_base64: str, mime_type: str = "audio/webm")
 
     data = res.json()
     return {"text": str(data.get("text") or "").strip()}
+
+
+def extract_file_with_groq(
+    file_name: str, mime_type: str, file_base64: str
+) -> dict[str, str]:
+    if not settings.groq_api_key.strip():
+        raise AppError(
+            "AI_NOT_CONFIGURED",
+            "GROQ_API_KEY is not configured. Add it to backend/.env to enable AI file extraction.",
+            status_code=503,
+        )
+
+    is_data_url = file_base64.strip().startswith("data:")
+    raw_b64 = file_base64.split(",", 1)[-1].strip()
+    try:
+        file_bytes = base64.b64decode(raw_b64)
+    except Exception as exc:
+        raise AppError("VALIDATION_ERROR", "Invalid file payload", status_code=422) from exc
+
+    if not file_bytes:
+        raise AppError("VALIDATION_ERROR", "Uploaded file is empty", status_code=422)
+
+    headers = {
+        "Authorization": f"Bearer {settings.groq_api_key.strip()}",
+        "Content-Type": "application/json",
+    }
+
+    # Image files -> Groq Vision model
+    if mime_type.startswith("image/"):
+        image_url = file_base64 if is_data_url else f"data:{mime_type};base64,{raw_b64}"
+        body = {
+            "model": "meta-llama/llama-4-scout-17b-16e-instruct",
+            "temperature": 0.2,
+            "max_tokens": 600,
+            "messages": [
+                {
+                    "role": "user",
+                    "content": [
+                        {
+                            "type": "text",
+                            "text": (
+                                f"Extract all visible text, key fields, and a concise 1-2 sentence summary from this uploaded image ({file_name})."
+                            ),
+                        },
+                        {"type": "image_url", "image_url": {"url": image_url}},
+                    ],
+                }
+            ],
+        }
+    else:
+        # Text, CSV, JSON, MD, or PDF printable text extraction
+        lower = file_name.lower()
+        decoded_text = ""
+        if mime_type.startswith("text/") or lower.endswith((".txt", ".csv", ".json", ".md", ".log")):
+            decoded_text = file_bytes.decode("utf-8", errors="ignore")[:12000]
+        else:
+            # Extract readable ASCII/UTF-8 text runs from PDF/binary documents
+            import re
+
+            chunks = re.findall(rb"[A-Za-z0-9][A-Za-z0-9 ,.;:!?@#%&*()_/+='\"-]{4,}", file_bytes)
+            decoded_text = " ".join(c.decode("latin1", errors="ignore") for c in chunks)[:10000]
+
+        if not decoded_text.strip():
+            return {
+                "extracted_text": f"Uploaded {file_name} ({len(file_bytes)} bytes). No readable plain text found.",
+            }
+
+        body = {
+            "model": settings.groq_model,
+            "temperature": 0.2,
+            "max_tokens": 500,
+            "messages": [
+                {
+                    "role": "system",
+                    "content": "You extract key information and summarize uploaded form documents concisely in 2-4 bullet points or sentences.",
+                },
+                {
+                    "role": "user",
+                    "content": f"File: {file_name} ({mime_type})\n\nContent:\n{decoded_text}",
+                },
+            ],
+        }
+
+    try:
+        with httpx.Client(timeout=30.0) as client:
+            res = client.post(GROQ_API_URL, headers=headers, json=body)
+    except httpx.HTTPError as exc:
+        raise AppError("AI_ERROR", f"Could not reach Groq API: {exc}", status_code=502) from exc
+
+    if res.status_code >= 400:
+        raise AppError(
+            "AI_ERROR",
+            f"Groq extraction error ({res.status_code}): {res.text[:200]}",
+            status_code=502,
+        )
+
+    content = res.json()["choices"][0]["message"]["content"]
+    return {"extracted_text": str(content).strip()[:4000]}

@@ -139,5 +139,18 @@ export function validateAnswer(question: Question, raw: AnswerValue): string | n
       }
       return null;
     }
+
+    case "file_upload": {
+      if (
+        !raw ||
+        typeof raw !== "object" ||
+        Array.isArray(raw) ||
+        !("fileName" in raw) ||
+        !raw.fileName
+      ) {
+        return "Please upload a file";
+      }
+      return null;
+    }
   }
 }

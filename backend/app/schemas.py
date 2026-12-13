@@ -19,6 +19,7 @@ QuestionType = Literal[
     "phone",
     "website",
     "legal",
+    "file_upload",
 ]
 
 
@@ -130,6 +131,13 @@ def _validate_question_settings(q_type: QuestionType, settings: dict[str, Any]) 
         return {
             "acceptLabel": str(settings.get("acceptLabel") or "I accept"),
             "declineLabel": str(settings.get("declineLabel") or "I don't accept"),
+        }
+
+    if q_type == "file_upload":
+        return {
+            "accept": str(settings.get("accept") or ".pdf,.txt,.csv,.png,.jpg,.jpeg"),
+            "maxSizeMb": int(settings.get("maxSizeMb") or 4),
+            "analyzeWithAi": bool(settings.get("analyzeWithAi", True)),
         }
 
     return {}

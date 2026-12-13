@@ -8,16 +8,16 @@ An original, full-stack conversational form platform built with **Next.js (App R
 
 ## Features
 
-- **Creator Dashboard (`/`):** List forms with draft/published status, question count, and response count; create, rename, duplicate, delete, publish/unpublish, and copy/open public links.
-- **Drag-and-Drop Form Builder (`/forms/[id]/edit`):**
-  - 8 question types: **Short text**, **Long text**, **Multiple choice**, **Dropdown**, **Email**, **Number**, **Yes / No**, **Rating**.
-  - Per-question settings: required toggle, description/help text, choice options, rating steps/shape, number min/max/integer-only, and placeholders.
-  - Drag-and-drop reordering (`@dnd-kit`) with persisted order, debounced autosave, duplicate/delete question, welcome & thank-you screen configuration, and interactive **Live Preview**.
-  - Coming Soon placeholders for Logic Jumps, Webhooks/Integrations, and Custom Themes & Team Sharing.
+- **Live Demo:** Frontend at [feelform.vercel.app](https://feelform.vercel.app) · Backend API at [feelform.onrender.com](https://feelform.onrender.com)
+- **Creator Workspace (`/forms`):** List forms with draft/published status, question count, and response count; create, rename, duplicate, delete, publish/unpublish, and copy/open public links.
+- **Typeform-Style 4-Pane Form Builder (`/forms/[id]/edit`):**
+  - **16 question types:** Short text, Long text, Multiple choice, Dropdown, Email, Number, Yes / No, Rating, Opinion scale, Net Promoter Score (NPS), Statement, Date, Phone, Website, Legal / Consent, and **File Upload** (with automatic **Groq AI** text & vision extraction).
+  - **Live Feelform AI Copilot + Speak with Fy:** Generate entire forms from a prompt, edit existing forms live with 1-click Undo, dictate prompts via Groq Whisper (`whisper-large-v3-turbo`), and auto-generate & attach images via **Cloudflare Workers AI** (`@cf/black-forest-labs/flux-2-klein-4b`).
+  - Drag-and-drop reordering (`@dnd-kit`), **Workflow** visual canvas (conditional logic jumps, `@recall` answer piping, URL hidden fields), **Connect** (integrations + live per-form Webhooks), **Share** (link preview, QR code, website/email embeds), **Custom Themes** (6 presets, default Pearl White), **Dark Mode**, and **Desktop + iPhone Mobile Preview**.
 - **One-Question-at-a-Time Respondent Flow (`/f/[slug]`):**
-  - Full-screen conversational presentation with smooth Motion transitions (`AnimatePresence`), progress bar, keyboard navigation (`Enter`, `Shift+Enter` for multiline, `↑`/`↓` steppers), client + server validation, and thank-you screen.
+  - Full-screen conversational presentation with smooth Motion transitions (`AnimatePresence`), progress bar, keyboard navigation (`Enter`, `Shift+Enter`, `↑`/`↓`), client + server validation, conditional branching, and thank-you screen.
 - **Results & Analytics (`/forms/[id]/results`):**
-  - Total responses, completion rate, per-question summaries (option counts, rating averages & distributions, yes/no splits, numeric min/avg/max, text samples), paginated responses table, individual response detail drawer, and CSV export.
+  - **Smart Insights (Groq AI)**, **Form performance** (`Views`, `Starts`, `Submissions`, `Completion rate`, `Time to complete`), **Response summary** (charts + search), paginated **Responses** table, individual response detail drawer, and **Export CSV**.
 
 ---
 

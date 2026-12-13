@@ -86,7 +86,8 @@ function TypeformQuestionSummaryCard({
     stat.type === "email" ||
     stat.type === "date" ||
     stat.type === "phone" ||
-    stat.type === "website";
+    stat.type === "website" ||
+    stat.type === "file_upload";
 
   const filteredSamples = (stat.samples || []).filter((s) =>
     !search.trim() ? true : s.toLowerCase().includes(search.trim().toLowerCase())

@@ -13,7 +13,8 @@ export type QuestionType =
   | "date"
   | "phone"
   | "website"
-  | "legal";
+  | "legal"
+  | "file_upload";
 
 export interface Choice {
   id: string;
@@ -106,6 +107,20 @@ export type LegalSettings = {
   declineLabel?: string;
 };
 
+export type FileUploadSettings = {
+  accept?: string;
+  maxSizeMb?: number;
+  analyzeWithAi?: boolean;
+};
+
+export interface FileUploadAnswer {
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  dataUrl?: string;
+  extractedText?: string;
+}
+
 export type Question =
   | BaseQuestion<"short_text", ShortTextSettings>
   | BaseQuestion<"long_text", LongTextSettings>
@@ -121,7 +136,8 @@ export type Question =
   | BaseQuestion<"date", DateSettings>
   | BaseQuestion<"phone", PhoneSettings>
   | BaseQuestion<"website", WebsiteSettings>
-  | BaseQuestion<"legal", LegalSettings>;
+  | BaseQuestion<"legal", LegalSettings>
+  | BaseQuestion<"file_upload", FileUploadSettings>;
 
-export type AnswerValue = string | number | boolean | string[] | null;
+export type AnswerValue = string | number | boolean | string[] | FileUploadAnswer | null;
 export type Answers = Record<string, AnswerValue>;

@@ -4,6 +4,7 @@ import { Plus, Trash2 } from "lucide-react";
 import type {
   Choice,
   DropdownSettings,
+  FileUploadSettings,
   LegalSettings,
   LongTextSettings,
   MultipleChoiceSettings,
@@ -440,6 +441,57 @@ export function LegalBuilderSettings({
           className="w-full rounded-md border border-[var(--border-subtle)] bg-white px-2.5 py-1.5 text-sm"
         />
       </div>
+    </div>
+  );
+}
+
+export function FileUploadBuilderSettings({
+  question,
+  onChange,
+}: BuilderSettingsProps<Extract<Question, { type: "file_upload" }>>) {
+  const settings = question.settings as FileUploadSettings;
+  return (
+    <div className="space-y-3">
+      <div>
+        <label className="mb-1 block text-xs font-medium text-[var(--ink-secondary)]">
+          Accepted file extensions
+        </label>
+        <input
+          type="text"
+          value={settings.accept || ".pdf,.txt,.csv,.png,.jpg,.jpeg"}
+          onChange={(e) => onChange({ ...settings, accept: e.target.value })}
+          className="w-full rounded-md border border-[var(--border-subtle)] bg-white px-2.5 py-1.5 text-sm"
+        />
+      </div>
+      <div>
+        <label className="mb-1 block text-xs font-medium text-[var(--ink-secondary)]">
+          Max file size (MB)
+        </label>
+        <input
+          type="number"
+          min={1}
+          max={10}
+          value={settings.maxSizeMb ?? 4}
+          onChange={(e) =>
+            onChange({
+              ...settings,
+              maxSizeMb: Math.max(1, Math.min(10, Number(e.target.value) || 4)),
+            })
+          }
+          className="w-full rounded-md border border-[var(--border-subtle)] bg-white px-2.5 py-1.5 text-sm"
+        />
+      </div>
+      <label className="flex cursor-pointer items-center justify-between gap-2 pt-1 text-xs font-medium text-[var(--ink-primary)]">
+        <span>Extract &amp; summarize with Groq AI</span>
+        <input
+          type="checkbox"
+          checked={settings.analyzeWithAi !== false}
+          onChange={(e) =>
+            onChange({ ...settings, analyzeWithAi: e.target.checked })
+          }
+          className="h-4 w-4 accent-[#191919]"
+        />
+      </label>
     </div>
   );
 }

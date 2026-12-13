@@ -19,6 +19,10 @@ def _format_answer_display(question: Question, value: Any) -> str:
     if question.type == "legal":
         settings = question.settings or {}
         return str(settings.get("acceptLabel") or "Accepted") if value is True else str(settings.get("declineLabel") or "Declined")
+    if question.type == "file_upload" and isinstance(value, dict):
+        fname = str(value.get("fileName") or "Uploaded file")
+        extracted = str(value.get("extractedText") or "").strip()
+        return f"{fname} — {extracted}" if extracted else fname
     if question.type in ("multiple_choice", "dropdown"):
         choice_map = {
             c["id"]: c["label"]
@@ -237,6 +241,14 @@ def compute_stats(db: Session, form_id: str) -> dict[str, Any]:
             base["min"] = min(nums) if nums else None
             base["max"] = max(nums) if nums else None
             base["average"] = round(sum(nums) / len(nums), 2) if nums else None
+
+        elif q.type == "file_upload":
+            samples = [
+                format_answer_display(q, v)
+                for v in vals
+                if isinstance(v, dict) and v.get("fileName")
+            ][:5]
+            base["samples"] = samples
 
         else:
             samples = [str(v) for v in vals if v is not None][:5]

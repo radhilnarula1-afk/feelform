@@ -1,12 +1,15 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { Check, Star } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Check, FileText, Loader2, Sparkles, Star, Upload, X } from "lucide-react";
+import { apiFetch } from "@/shared/lib/api";
 import type {
   AnswerValue,
   DateSettings,
   DropdownSettings,
   EmailSettings,
+  FileUploadAnswer,
+  FileUploadSettings,
   LegalSettings,
   LongTextSettings,
   MultipleChoiceSettings,
@@ -354,7 +357,6 @@ export function YesNoInput({
     </div>
   );
 }
-
 export function RatingInput({
   question,
   value,
@@ -399,7 +401,6 @@ export function RatingInput({
     </div>
   );
 }
-
 export function OpinionScaleInput({
   question,
   value,
@@ -644,6 +645,155 @@ export function LegalInput({
           </button>
         );
       })}
+    </div>
+  );
+}
+
+export function FileUploadInput({
+  question,
+  value,
+  onChange,
+}: RespondentInputProps<Extract<Question, { type: "file_upload" }>>) {
+  const settings = question.settings as FileUploadSettings;
+  const maxMb = settings.maxSizeMb ?? 4;
+  const accept = settings.accept || ".pdf,.txt,.csv,.png,.jpg,.jpeg";
+  const analyzeWithAi = settings.analyzeWithAi !== false;
+
+  const [extracting, setExtracting] = useState(false);
+  const [localError, setLocalError] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const current =
+    value && typeof value === "object" && !Array.isArray(value)
+      ? (value as FileUploadAnswer)
+      : null;
+
+  const handleFile = async (file: File) => {
+    setLocalError(null);
+    if (file.size > maxMb * 1024 * 1024) {
+      setLocalError(`File exceeds ${maxMb}MB limit.`);
+      return;
+    }
+
+    const dataUrl = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ""));
+      reader.onerror = () => reject(new Error("Could not read file"));
+      reader.readAsDataURL(file);
+    });
+
+    const baseAnswer: FileUploadAnswer = {
+      fileName: file.name,
+      mimeType: file.type || "application/octet-stream",
+      sizeBytes: file.size,
+      dataUrl,
+    };
+    onChange(baseAnswer);
+
+    if (analyzeWithAi) {
+      setExtracting(true);
+      try {
+        const res = await apiFetch<{ extracted_text: string }>(
+          "/ai/extract-file",
+          {
+            method: "POST",
+            body: JSON.stringify({
+              file_name: file.name,
+              mime_type: file.type || "application/octet-stream",
+              file_base64: dataUrl,
+            }),
+          }
+        );
+        onChange({
+          ...baseAnswer,
+          extractedText: res.extracted_text,
+        });
+      } catch {
+        // Keep the uploaded file even if AI extraction is unavailable
+      } finally {
+        setExtracting(false);
+      }
+    }
+  };
+
+  return (
+    <div className="space-y-3">
+      <input
+        ref={inputRef}
+        type="file"
+        accept={accept}
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) void handleFile(f);
+        }}
+      />
+
+      {!current ? (
+        <button
+          type="button"
+          onClick={() => inputRef.current?.click()}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            const f = e.dataTransfer.files?.[0];
+            if (f) void handleFile(f);
+          }}
+          className="flex w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[var(--resp-border)] bg-[var(--resp-surface)] px-6 py-8 text-center transition-colors hover:bg-[var(--resp-surface-hover)]"
+        >
+          <Upload className="h-6 w-6 text-[var(--resp-ink)]/70" />
+          <span className="text-sm font-medium text-[var(--resp-ink)]">
+            Choose file or drag here
+          </span>
+          <span className="text-xs text-[var(--resp-muted)]">
+            {accept} · Up to {maxMb}MB
+            {analyzeWithAi ? " · Groq AI extraction enabled" : ""}
+          </span>
+        </button>
+      ) : (
+        <div className="rounded-xl border border-[var(--resp-border)] bg-[var(--resp-surface)] p-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <FileText className="h-5 w-5 shrink-0 text-[var(--resp-ink)]" />
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium text-[var(--resp-ink)]">
+                  {current.fileName}
+                </p>
+                <p className="text-xs text-[var(--resp-muted)]">
+                  {Math.max(1, Math.round(current.sizeBytes / 1024))} KB
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => onChange(null)}
+              aria-label="Remove file"
+              className="rounded-md p-1 text-[var(--resp-muted)] hover:bg-[var(--resp-surface-hover)]"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          {extracting && (
+            <div className="mt-3 flex items-center gap-2 text-xs text-[var(--resp-muted)]">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <span>Extracting &amp; summarizing with Groq AI...</span>
+            </div>
+          )}
+
+          {current.extractedText && !extracting && (
+            <div className="mt-3 rounded-lg border border-[var(--resp-border)] bg-[var(--resp-bg)]/40 p-2.5 text-xs text-[var(--resp-ink)]/90">
+              <div className="mb-1 flex items-center gap-1 font-semibold">
+                <Sparkles className="h-3 w-3" />
+                <span>Groq AI Extraction</span>
+              </div>
+              <p className="whitespace-pre-wrap">{current.extractedText}</p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {localError && <p className="text-xs text-rose-500">{localError}</p>}
     </div>
   );
 }

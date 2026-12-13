@@ -92,6 +92,13 @@ def handle_generate_test_response(form_id: str, db: Session = Depends(get_db)):
             val = random.choice([True, False])
         elif q.type == "legal":
             val = True
+        elif q.type == "file_upload":
+            val = {
+                "fileName": "sample-document.pdf",
+                "mimeType": "application/pdf",
+                "sizeBytes": 24500,
+                "extractedText": "Sample uploaded document summary extracted by Groq AI.",
+            }
         elif q.type == "rating":
             steps = int(s.get("steps") or 5)
             val = random.randint(max(1, steps - 2), steps)

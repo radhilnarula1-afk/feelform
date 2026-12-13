@@ -15,6 +15,7 @@ import {
   Star,
   ToggleLeft,
   Type,
+  Upload,
   type LucideIcon,
 } from "lucide-react";
 import type { Question, QuestionType } from "@/shared/types/question";
@@ -22,6 +23,7 @@ import {
   DateInput,
   DropdownInput,
   EmailInput,
+  FileUploadInput,
   LegalInput,
   LongTextInput,
   MultipleChoiceInput,
@@ -39,6 +41,7 @@ import {
 import {
   DropdownBuilderSettings,
   EmptyBuilderSettings,
+  FileUploadBuilderSettings,
   LegalBuilderSettings,
   MultipleChoiceBuilderSettings,
   NpsBuilderSettings,
@@ -218,6 +221,19 @@ export const questionRegistry: {
     defaultSettings: { acceptLabel: "I accept", declineLabel: "I don't accept" },
     BuilderSettings: LegalBuilderSettings,
     Respondent: LegalInput,
+  },
+  file_upload: {
+    type: "file_upload",
+    label: "File Upload",
+    icon: Upload,
+    defaultTitle: "Please upload your file or document",
+    defaultSettings: {
+      accept: ".pdf,.txt,.csv,.png,.jpg,.jpeg",
+      maxSizeMb: 4,
+      analyzeWithAi: true,
+    },
+    BuilderSettings: FileUploadBuilderSettings,
+    Respondent: FileUploadInput,
   },
 };
 

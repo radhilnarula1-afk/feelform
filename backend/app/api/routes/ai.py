@@ -7,6 +7,7 @@ from app.db.session import get_db
 from app.schemas import FormDetailOut
 from app.services.ai import (
     apply_ai_edit_to_form,
+    extract_file_with_groq,
     generate_form_from_prompt,
     generate_form_insights,
     generate_image_with_cloudflare,
@@ -42,6 +43,12 @@ class GenerateImageIn(BaseModel):
 class TranscribeAudioIn(BaseModel):
     audio_base64: str = Field(min_length=16)
     mime_type: str = Field(default="audio/webm", max_length=80)
+
+
+class ExtractFileIn(BaseModel):
+    file_name: str = Field(min_length=1, max_length=255)
+    mime_type: str = Field(default="application/octet-stream", max_length=120)
+    file_base64: str = Field(min_length=4)
 
 
 @router.post("/ai/generate-form", response_model=FormDetailOut, status_code=status.HTTP_201_CREATED)
@@ -86,3 +93,10 @@ def handle_generate_image(payload: GenerateImageIn):
 @router.post("/ai/transcribe")
 def handle_transcribe_audio(payload: TranscribeAudioIn):
     return transcribe_audio_with_groq(payload.audio_base64, payload.mime_type)
+
+
+@router.post("/ai/extract-file")
+def handle_extract_file(payload: ExtractFileIn):
+    return extract_file_with_groq(
+        payload.file_name, payload.mime_type, payload.file_base64
+    )

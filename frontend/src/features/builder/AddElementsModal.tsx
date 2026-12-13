@@ -111,7 +111,7 @@ const OTHER_LEFT: ElementOption[] = [
   { id: "date", label: "Date", type: "date", badgeBg: "bg-[#fef3c7]", badgeText: "text-[#b45309]", icon: Calendar },
   { id: "signature", label: "Signature", pro: true, comingSoon: true, badgeBg: "bg-[#fef3c7]", badgeText: "text-[#b45309]", icon: PenTool },
   { id: "payment", label: "Payment", pro: true, comingSoon: true, badgeBg: "bg-[#fef3c7]", badgeText: "text-[#b45309]", icon: CreditCard },
-  { id: "file_upload", label: "File Upload", pro: true, comingSoon: true, badgeBg: "bg-[#fef3c7]", badgeText: "text-[#b45309]", icon: Upload },
+  { id: "file_upload", label: "File Upload", type: "file_upload", badgeBg: "bg-[#fef3c7]", badgeText: "text-[#b45309]", icon: Upload },
   { id: "scheduler", label: "Scheduler", comingSoon: true, badgeBg: "bg-[#fef3c7]", badgeText: "text-[#b45309]", icon: Clock },
 ];
 

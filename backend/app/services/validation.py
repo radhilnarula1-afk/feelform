@@ -145,6 +145,22 @@ def validate_answer(question: Question, raw: Any) -> tuple[Any, str | None]:
             return None, "You must accept to continue"
         return raw, None
 
+    if q_type == "file_upload":
+        if not isinstance(raw, dict) or not raw.get("fileName"):
+            return None, "Please upload a file"
+        max_mb = int(settings.get("maxSizeMb") or 4)
+        size_bytes = int(raw.get("sizeBytes") or 0)
+        if size_bytes > max_mb * 1024 * 1024:
+            return None, f"File exceeds {max_mb}MB limit"
+        cleaned = {
+            "fileName": str(raw.get("fileName"))[:255],
+            "mimeType": str(raw.get("mimeType") or "application/octet-stream")[:120],
+            "sizeBytes": size_bytes,
+            "dataUrl": str(raw.get("dataUrl") or "") if isinstance(raw.get("dataUrl"), str) else "",
+            "extractedText": str(raw.get("extractedText") or "")[:4000],
+        }
+        return cleaned, None
+
     if q_type == "dropdown":
         valid_ids = {c["id"] for c in settings.get("choices", []) if isinstance(c, dict)}
         if not isinstance(raw, str) or raw not in valid_ids:

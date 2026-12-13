@@ -19,6 +19,14 @@ const instrumentSerif = Instrument_Serif({
 export const metadata: Metadata = {
   title: "Feelform — Conversational Form Builder",
   description: "Create engaging, one-question-at-a-time forms and analyze responses.",
+  icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/favicon.ico", sizes: "32x32" },
+    ],
+    shortcut: "/icon.svg",
+    apple: "/icon.svg",
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

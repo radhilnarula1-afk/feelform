@@ -61,6 +61,7 @@ import {
 } from "./BuilderModals";
 import { ConnectView } from "./ConnectView";
 import { QuestionListItem } from "./QuestionListItem";
+import { ShareView } from "./ShareView";
 import { WorkflowView } from "./WorkflowView";
 import { useBuilderStore } from "./useBuilderStore";
 
@@ -98,7 +99,7 @@ export function BuilderShell({ formId }: { formId: string }) {
   const [aiSidebarOpen, setAiSidebarOpen] = useState(true);
   const [publishing, setPublishing] = useState(false);
   const [rightTab, setRightTab] = useState<"question" | "form">("question");
-  const [workspaceView, setWorkspaceView] = useState<"content" | "workflow" | "connect">("content");
+  const [workspaceView, setWorkspaceView] = useState<"content" | "workflow" | "connect" | "share">("content");
 
   const questionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const formTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -435,6 +436,17 @@ export function BuilderShell({ formId }: { formId: string }) {
           >
             Connect
           </button>
+          <button
+            type="button"
+            onClick={() => setWorkspaceView("share")}
+            className={`rounded-md px-3 py-1 text-xs transition-colors ${
+              workspaceView === "share"
+                ? "bg-white font-semibold text-[#191919] shadow-sm"
+                : "font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+            }`}
+          >
+            Share
+          </button>
           <Link
             href={`/forms/${formId}/results`}
             className="rounded-md px-3 py-1 text-xs font-medium text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
@@ -453,13 +465,7 @@ export function BuilderShell({ formId }: { formId: string }) {
           </span>
           <button
             type="button"
-            onClick={() => {
-              if (form.status === "published") {
-                setPublishModalOpen(true);
-              } else {
-                void handlePublish();
-              }
-            }}
+            onClick={() => setWorkspaceView("share")}
             className="hidden items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-white px-3 py-1.5 text-xs font-medium hover:bg-[var(--bg-subtle)] sm:inline-flex"
           >
             <Send className="h-3.5 w-3.5" />
@@ -519,6 +525,14 @@ export function BuilderShell({ formId }: { formId: string }) {
             updateFormMeta({ settings: nextSettings });
             scheduleFormSave({ settings: nextSettings });
           }}
+        />
+      ) : workspaceView === "share" ? (
+        <ShareView
+          form={form}
+          publicUrl={publicUrl}
+          publishing={publishing}
+          onPublish={() => void handlePublish()}
+          onFormUpdated={(updated) => setForm(updated)}
         />
       ) : (
       <div className="flex flex-1 overflow-hidden">

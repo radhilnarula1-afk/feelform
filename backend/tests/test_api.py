@@ -113,3 +113,32 @@ def test_ai_requires_groq_key(client, monkeypatch):
     assert res.status_code == 503
     assert res.json()["error"]["code"] == "AI_NOT_CONFIGURED"
 
+
+def test_file_upload_stats(client):
+    form = client.post("/api/forms", json={"title": "Resume Drop"}).json()
+    fid = form["id"]
+    q_file = client.post(
+        f"/api/forms/{fid}/questions",
+        json={"type": "file_upload", "title": "Upload CV", "required": True},
+    ).json()
+    slug = client.post(f"/api/forms/{fid}/publish").json()["slug"]
+    sub = client.post(
+        f"/api/public/forms/{slug}/responses",
+        json={
+            "answers": {
+                q_file["id"]: {
+                    "fileName": "cv.pdf",
+                    "mimeType": "application/pdf",
+                    "sizeBytes": 1024,
+                    "extractedText": "5 years Python experience",
+                }
+            }
+        },
+    )
+    assert sub.status_code == 201
+    stats_res = client.get(f"/api/forms/{fid}/stats")
+    assert stats_res.status_code == 200
+    stats = stats_res.json()
+    assert stats["total_responses"] == 1
+    assert "cv.pdf — 5 years Python experience" in stats["questions"][0]["samples"]
+

@@ -569,7 +569,7 @@ export function ResultsView({ formId }: { formId: string }) {
           >
             <span>Responses</span>
             <span className="rounded bg-[#f2f2f2] px-1.5 py-0.5 text-[10px] font-semibold text-[#3f3f46] dark:bg-white/10 dark:text-white">
-              {stats?.total_responses ?? 0}
+              {stats?.total_responses ?? responsesPage?.total ?? 0}
             </span>
           </button>
         </div>

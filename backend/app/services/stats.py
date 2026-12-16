@@ -244,7 +244,7 @@ def compute_stats(db: Session, form_id: str) -> dict[str, Any]:
 
         elif q.type == "file_upload":
             samples = [
-                format_answer_display(q, v)
+                _format_answer_display(q, v)
                 for v in vals
                 if isinstance(v, dict) and v.get("fileName")
             ][:5]

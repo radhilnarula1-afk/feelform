@@ -275,11 +275,20 @@ export function DropdownInput({
     <select
       value={typeof value === "string" ? value : ""}
       onChange={(e) => onChange(e.target.value || null)}
-      className="w-full max-w-md rounded-lg border border-[var(--resp-border)] bg-[#2a2533] px-4 py-3.5 text-lg text-[var(--resp-ink)] focus:border-[var(--resp-ink)] focus:outline-none"
+      className={cn(
+        "w-full max-w-md rounded-lg border border-[var(--resp-border)] bg-[var(--resp-surface)] px-4 py-3.5 text-lg font-light focus:border-[var(--resp-ink)] focus:outline-none",
+        typeof value === "string" && value ? "text-[var(--resp-ink)]" : "text-[var(--resp-muted)]"
+      )}
     >
-      <option value="">{settings.placeholder || "Select an option..."}</option>
+      <option value="" className="bg-[var(--resp-bg)] text-[var(--resp-muted)]">
+        {settings.placeholder || "Select an option..."}
+      </option>
       {settings.choices.map((choice) => (
-        <option key={choice.id} value={choice.id}>
+        <option
+          key={choice.id}
+          value={choice.id}
+          className="bg-[var(--resp-bg)] text-[var(--resp-ink)]"
+        >
           {choice.label}
         </option>
       ))}
